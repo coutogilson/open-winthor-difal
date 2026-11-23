@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}Painel de Integração{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h4 class="mb-4"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Painel de Integração</h4>
+
+    <div class="alert alert-warning">
+        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+        <strong>Segurança:</strong> A emissão de guias GNRE via webservice requer autorização explícita.
+        Ambiente atual: <strong>{{ 'PRODUÇÃO' if modo_atual.value.endswith('PRODUCAO') else 'HOMOLOGAÇÃO' }}</strong>.
+    </div>
+
+    <!-- Barra de progresso (visível apenas durante processamento) -->
+    <div id="card-progresso" class="card mt-3" hidden>
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0" id="titulo-processando"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Processamento em andamento</h5>
+        </div>
+        <div class="card-body">
+            <div class="progress u-h-25">
+                <div id="barra-progresso" class="progress-bar progress-bar-striped progress-bar-animated bg-success u-w-0"
+                     role="progressbar">
+                    <span id="txt-percentual">0%</span>
+                </div>
+            </div>
+            <div class="mt-2 d-flex justify-content-between">
+                <span id="txt-etapa" class="font-weight-bold">Iniciando...</span>
+                <span id="txt-tempo" class="text-muted small"></span>
+            </div>
+            <div id="txt-item" class="text-muted small mt-1"></div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Modo Atual</h6>
+                    <span class="badge badge-lg badge-{{ 'success' if modo_atual.value.startswith('AUTOMATICO') else 'warning' }} u-fs-13">
+                        {{ modo_atual.value }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Notas Pendentes</h6>
+                    <span id="notas-pendentes" class="badge badge-primary u-fs-13">--</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h6 class="text-muted">Guias Emitidas</h6>
+                    <span id="guias-emitidas" class="badge badge-success u-fs-13">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0 text-white"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-automacao"></use></svg> Processamento Automático
+                        <button class="btn btn-info btn-sm float-right" onclick="verQueries('Sincronização')" title="Ver SQLs">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                        </button>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <button id="btn-automatico" class="btn btn-success btn-block" onclick="executarAutomatico()">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-executar"></use></svg> Executar
+                    </button>
+                    <div id="resultado-automatico" class="mt-3" hidden></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    {# Sem `text-white` aqui: branco sobre o âmbar mede 2,96:1. A camada
+                       de marca (marca.css) deixa este cabeçalho com --ink-900 = 5,04:1. #}
+                    <h5 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-motorista"></use></svg> Processamento Manual
+                        <button class="btn btn-info btn-sm float-right" onclick="verQueries('Sincronização')" title="Ver SQLs">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                        </button>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Data Início</label>
+                        <input type="date" id="data-inicio" class="form-control" value="{{ today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Data Fim</label>
+                        <input type="date" id="data-fim" class="form-control" value="{{ today.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="emitir-guias" checked>
+                        <label class="form-check-label">Emitir Guias</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="gerar-lancamentos" checked>
+                        <label class="form-check-label">Lançamentos PCLANC</label>
+                    </div>
+                    <button id="btn-manual" class="btn btn-warning btn-block mt-3" onclick="executarManual()">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Executar
+                    </button>
+                    <div id="resultado-manual" class="mt-3" hidden></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0 text-white"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-saude-animal"></use></svg> Verificação da Integração</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">
+                        Testa a conexão com o Oracle Winthor e executa a consulta de notas DIFAL do período (SOMENTE LEITURA).
+                        Também exibe o local dos logs da aplicação.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button id="btn-verificar" class="btn btn-info" onclick="verificarIntegracao()">
+                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sincronizar"></use></svg> Verificar Integração
+                            </button>
+                            <button id="btn-validar-xml" class="btn btn-outline-primary ml-2" onclick="validarXml()">
+                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo"></use></svg> Validar XML (XSD)
+                            </button>
+                        </div>
+                        <div class="col-md-6 text-right">
+                            <button class="btn btn-outline-secondary" onclick="verLogs('sync', 200)">
+                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-documento"></use></svg> Ver Logs
+                            </button>
+                        </div>
+                    </div>
+                    <div id="resultado-validacao-xml" class="mt-3" hidden></div>
+                    <div id="resultado-verificacao" class="mt-3" hidden>
+                        <div class="alert alert-info">
+                            <strong>Conexão Oracle:</strong> <span id="verif-conexao">--</span><br>
+                            <strong>Período:</strong> <span id="verif-periodo">--</span><br>
+                            <strong>Filiais:</strong> <span id="verif-filiais">--</span><br>
+                            <strong>Notas encontradas:</strong> <span id="verif-notas">--</span>
+                        </div>
+                        <div id="verif-erro" class="alert alert-danger" hidden></div>
+                        <div class="card mt-2">
+                            <div class="card-header">
+                                <strong>Local dos Logs</strong>
+                            </div>
+                            <div class="card-body small">
+                                <p><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-abrir-pasta"></use></svg> Diretório: <code>{{ log_dir }}</code></p>
+                                <ul class="mb-0">
+                                    <li><strong>App geral:</strong> <code>{{ log_caminhos['app'] }}</code></li>
+                                    <li><strong>Sincronização (queries SQL):</strong> <code>{{ log_caminhos['sync'] }}</code></li>
+                                    <li><strong>GNRE (webservice):</strong> <code>{{ log_caminhos['gnre'] }}</code></li>
+                                    <li><strong>Erros:</strong> <code>{{ log_caminhos['erros'] }}</code></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="card mt-2">
+                            <div class="card-header">
+                                <strong>Últimas linhas do log</strong>
+                                <select id="log-select" class="form-control form-control-sm d-inline-block w-auto ml-2" onchange="carregarLog(this.value)">
+                                    <option value="sync">Sincronização (sync.log)</option>
+                                    <option value="app">Aplicação (app.log)</option>
+                                    <option value="gnre">GNRE (gnre.log)</option>
+                                    <option value="erros">Erros (erros.log)</option>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary float-right" onclick="verLogs($('#log-select').val(), 200)">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sincronizar"></use></svg> Atualizar
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <pre id="log-conteudo" class="bg-dark text-light p-2 rounded u-fs-075 u-pre u-rolagem-300">Carregando...</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="sqlModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-banco-de-dados"></use></svg> SQLs do Sistema</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body u-rolagem-600" id="sqlModalBody">
+                    Carregando...
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var progressoJs = document.createElement('script');
+progressoJs.src = '/static/js/progresso_integracao.js';
+document.head.appendChild(progressoJs);
+
+$(document).ready(function() {
+    carregarStatus();
+    carregarLog('sync');
+});
+
+function carregarStatus() {
+    $.getJSON('{{ url_for("integracao.status_integracao") }}', function(data) {
+        $('#notas-pendentes').text(data.notas_pendentes);
+        $('#guias-emitidas').text(data.guias_emitidas);
+    });
+}
+
+function executarAutomatico() {
+    var btn = $('#btn-automatico');
+    btn.prop('disabled', true);
+    btn.html('<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Processando...');
+    iniciarMonitoramentoProgresso();
+    $.post('{{ url_for("integracao.executar_automatico") }}', function(data) {
+        var html;
+        if (data.erro) {
+            html = '<div class="alert alert-danger"><strong>Erro:</strong> ' + data.erro + '</div>';
+        } else {
+            html = '<div class="alert alert-success">Notas: ' + data.notas_processadas +
+                ' | Guias: ' + data.guias_emitidas +
+                ' | Lancamentos: ' + data.lancamentos_gerados + '</div>';
+        }
+        $('#resultado-automatico').html(html).show();
+    }).fail(function(xhr) {
+        var d = xhr.responseJSON || {erro: 'Erro desconhecido'};
+        $('#resultado-automatico').html('<div class="alert alert-danger"><strong>Erro:</strong> ' + d.erro + '</div>').show();
+    }).always(function() {
+        btn.prop('disabled', false);
+        btn.html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-executar"></use></svg> Executar');
+        carregarStatus();
+    });
+}
+
+function executarManual() {
+    var btn = $('#btn-manual');
+    btn.prop('disabled', true);
+    btn.html('<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Processando...');
+    var payload = {
+        data_inicio: $('#data-inicio').val(),
+        data_fim: $('#data-fim').val(),
+        emitir_guias: $('#emitir-guias').is(':checked'),
+        gerar_lancamentos: $('#gerar-lancamentos').is(':checked')
+    };
+    $.ajax({
+        url: '{{ url_for("integracao.processar_manual") }}',
+        type: 'POST',
+        contentType: 'application/json',
+        dataType: 'json',
+        data: JSON.stringify(payload),
+        success: function(data) {
+            if (data.erro) {
+                $('#resultado-manual').html('<div class="alert alert-danger"><strong>Erro:</strong> ' + data.erro + '</div>').show();
+            } else {
+                $('#resultado-manual').html(
+                    '<div class="alert alert-success">Notas: ' + data.notas_sincronizadas +
+                    ' | Guias: ' + data.guias_emitidas +
+                    ' | Lancamentos: ' + data.lancamentos_gerados + '</div>').show();
+            }
+        },
+        error: function(xhr) {
+            var d = xhr.responseJSON || {erro: 'Erro desconhecido'};
+            $('#resultado-manual').html('<div class="alert alert-danger"><strong>Erro:</strong> ' + d.erro + '</div>').show();
+        },
+        complete: function() {
+            btn.prop('disabled', false);
+            btn.html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Executar');
+            carregarStatus();
+        }
+    });
+}
+
+function validarXml() {
+    var btn = $('#btn-validar-xml');
+    btn.prop('disabled', true);
+    btn.html('<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Validando...');
+    $('#resultado-validacao-xml').hide();
+
+    $.getJSON('{{ url_for("integracao.validar_xml_gnre") }}', { nota_id: 1 }, function(data) {
+        if (data.erro) {
+            $('#resultado-validacao-xml')
+                .html('<div class="alert alert-danger"><strong>Erro:</strong> ' + data.erro + '</div>')
+                .show();
+            return;
+        }
+        var html = '<div class="alert alert-' + (data.valido ? 'success' : 'danger') + '">' +
+            '<strong>' + (data.valido ? 'XML VÁLIDO' : 'XML INVÁLIDO') + '</strong> contra lote_gnre_v2.00.xsd<br>' +
+            '<small>Origem: ' + data.origem + ' | Ambiente: ' + data.ambiente + '</small>';
+        if (!data.valido && data.erros && data.erros.length) {
+            html += '<ul class="mb-0 mt-2">' +
+                data.erros.slice(0, 10).map(function(e) { return '<li>' + e + '</li>'; }).join('') +
+                '</ul>';
+        }
+        html += '</div>';
+        $('#resultado-validacao-xml').html(html).show();
+    }).fail(function(xhr) {
+        var d = xhr.responseJSON || {erro: 'Erro desconhecido'};
+        $('#resultado-validacao-xml')
+            .html('<div class="alert alert-danger"><strong>Erro:</strong> ' + d.erro + '</div>')
+            .show();
+    }).always(function() {
+        btn.prop('disabled', false);
+        btn.html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo"></use></svg> Validar XML (XSD)');
+    });
+}
+
+function verificarIntegracao() {
+    var btn = $('#btn-verificar');
+    btn.prop('disabled', true);
+    btn.html('<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Verificando...');
+    $('#resultado-verificacao').hide();
+    $('#verif-erro').hide();
+
+    var dataInicio = $('#data-inicio').val() || '{{ today.strftime("%Y-%m-%d") }}';
+    var dataFim = $('#data-fim').val() || dataInicio;
+
+    $.getJSON('{{ url_for("integracao.verificar_integracao") }}', {
+        data_inicio: dataInicio,
+        data_fim: dataFim
+    }, function(data) {
+        if (data.erro) {
+            $('#verif-erro').text('Erro: ' + data.erro).show();
+            $('#resultado-verificacao').show();
+            return;
+        }
+        $('#verif-conexao').html(data.conexao_oracle
+            ? '<span class="badge badge-success">OK</span>'
+            : '<span class="badge badge-danger">FALHA</span>');
+        $('#verif-periodo').text(data.data_inicio + ' a ' + data.data_fim);
+        $('#verif-filiais').text(data.filiais ? data.filiais.join(', ') : '--');
+        $('#verif-notas').html(data.query_executada
+            ? '<span class="badge badge-' + (data.notas_encontradas > 0 ? 'success' : 'warning') + '">' + data.notas_encontradas + '</span>'
+            : '<span class="badge badge-danger">ERRO</span>');
+
+        if (data.query_executada === false && data.erro_query) {
+            $('#verif-erro').text('Erro na query: ' + data.erro_query).show();
+        }
+
+        $('#resultado-verificacao').show();
+        carregarLog('sync');
+    }).fail(function(xhr) {
+        var d = xhr.responseJSON || {erro: 'Erro desconhecido'};
+        $('#verif-erro').text('Erro: ' + d.erro).show();
+        $('#resultado-verificacao').show();
+    }).always(function() {
+        btn.prop('disabled', false);
+        btn.html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sincronizar"></use></svg> Verificar Integração');
+    });
+}
+
+function carregarLog(arquivo) {
+    $.getJSON('{{ url_for("integracao.ver_logs") }}', {
+        arquivo: arquivo,
+        linhas: 200
+    }, function(data) {
+        $('#log-conteudo').text(data.conteudo || '(vazio)');
+    }).fail(function(xhr) {
+        var d = xhr.responseJSON || {erro: 'Erro'};
+        $('#log-conteudo').text('Erro ao carregar log: ' + d.erro);
+    });
+}
+
+function verLogs(arquivo, linhas) {
+    $.getJSON('{{ url_for("integracao.ver_logs") }}', {
+        arquivo: arquivo,
+        linhas: linhas || 200
+    }, function(data) {
+        $('#log-conteudo').text(data.conteudo || '(vazio)');
+    }).fail(function(xhr) {
+        var d = xhr.responseJSON || {erro: 'Erro'};
+        $('#log-conteudo').text('Erro ao carregar log: ' + d.erro);
+    });
+}
+
+function verQueries(grupo) {
+    $('#sqlModal').modal('show');
+    $('#sqlModalBody').html('Carregando...');
+    $.getJSON('{{ url_for("integracao.listar_queries") }}', function(data) {
+        var html = '';
+        var queries = data.queries;
+        if (grupo) {
+            queries = queries.filter(function(q) {
+                return q.grupo === grupo || q.grupo === 'Sincronização';
+            });
+        }
+        queries.forEach(function(q) {
+            var badge = q.permissao === 'ESCRITA'
+                ? '<span class="badge badge-danger">ESCRITA</span>'
+                : '<span class="badge badge-success">LEITURA</span>';
+            html += '<div class="card mb-3"><div class="card-header"><strong>' + q.nome + '</strong> ' + badge + '</div>' +
+                '<div class="card-body"><p class="text-muted small">' + q.descricao + '</p>' +
+                '<p class="small"><strong>Bind vars:</strong> ' + (q.bind_vars.length ? q.bind_vars.join(', ') : 'nenhum') + '</p>' +
+                '<pre class="bg-dark text-light p-2 rounded u-fs-075 u-pre u-rolagem-250">' + q.sql + '</pre>' +
+                '</div></div>';
+        });
+        $('#sqlModalBody').html(html || '<div class="alert alert-info">Nenhuma query.</div>');
+    }).fail(function() {
+        $('#sqlModalBody').html('<div class="alert alert-danger">Erro ao carregar.</div>');
+    });
+}
+</script>
+{% endblock %}

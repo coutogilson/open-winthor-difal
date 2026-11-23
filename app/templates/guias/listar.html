@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Guias GNRE{% endblock %}
+{% block page_title %}Guias GNRE{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/guias_listar.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- Filtros -->
+    <div class="card filters-card">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('guias.listar_guias') }}" class="form-row">
+                <input type="hidden" name="status" value="{{ filtros.status }}">
+
+                <div class="col-md-2 col-sm-6 mb-2">
+                    <label>Emissão inicial</label>
+                    <input type="date" class="form-control" name="data_inicio"
+                           value="{{ filtros.data_inicio.strftime('%Y-%m-%d') if filtros.data_inicio }}">
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2">
+                    <label>Emissão final</label>
+                    <input type="date" class="form-control" name="data_fim"
+                           value="{{ filtros.data_fim.strftime('%Y-%m-%d') if filtros.data_fim }}">
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2">
+                    <label>UF</label>
+                    <select class="form-control" name="uf">
+                        <option value="">Todas</option>
+                        {% for uf in ufs %}
+                        <option value="{{ uf }}" {% if filtros.uf == uf %}selected{% endif %}>{{ uf }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2">
+                    <label>Filial</label>
+                    <select class="form-control" name="filial">
+                        <option value="">Todas</option>
+                        {% for filial in filiais %}
+                        <option value="{{ filial }}" {% if filtros.filial == filial %}selected{% endif %}>{{ filial }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label>Busca</label>
+                    <input type="text" class="form-control" name="busca"
+                           placeholder="Código de barras, controle ou nota"
+                           value="{{ filtros.busca }}">
+                </div>
+                <div class="col-md-1 col-sm-6 mb-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-buscar"></use></svg> Filtrar
+                    </button>
+                </div>
+                <div class="col-12 mt-1">
+                    <div class="range-shortcuts">
+                        <span class="mr-2 align-self-center u-nota">Atalhos:</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="0">Hoje</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="1">Ontem</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="semana">Esta semana</button>
+                        {% if filtros.data_inicio or filtros.data_fim or filtros.uf or filtros.filial or filtros.busca %}
+                        <a href="{{ url_for('guias.listar_guias') }}" class="btn btn-sm btn-link">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-fechar"></use></svg> Limpar filtros
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Status de guias -->
+    <div class="mb-3">
+        {% set status_botoes = [
+            ('PENDENTE', 'warning', 'Pendentes'),
+            ('EMITIDA', 'success', 'Emitidas'),
+            ('SEM_GNRE', 'dark', 'Sem GNRE (ES/SP)'),
+            ('PAGA', 'primary', 'Pagas'),
+            ('CANCELADA', 'danger', 'Canceladas'),
+            ('ERRO', 'secondary', 'Erros')
+        ] %}
+        {% for valor, cor, label in status_botoes %}
+        <a href="?status={{ valor }}" class="btn btn-sm {% if filtros.status == valor %}btn-{{ cor }}{% else %}btn-outline-{{ cor }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+        <a href="?status=" class="btn btn-sm {{ 'btn-info' if not filtros.status else 'btn-outline-info' }}">Todas</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-lista"></use></svg> Guias GNRE ({{ guias.total }})</span>
+            <div>
+                <a href="{{ url_for('guias.imprimir_guias') }}?{{ uri_filtros() }}"
+                   class="btn btn-outline-secondary btn-sm" id="btn-imprimir-todas"
+                   title="Imprimir todas as guias com código de barras (filtros atuais)">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Imprimir todas
+                </a>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-imprimir-selecionadas"
+                        disabled title="Imprimir as guias selecionadas">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Imprimir selecionadas (<span id="count-selecionadas">0</span>)
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if guias.items %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0" id="tabela-guias">
+                    <thead>
+                        <tr>
+                            <th class="u-w-32">
+                                <input type="checkbox" class="form-check-input" id="check-todas" title="Selecionar todas as guias desta página">
+                            </th>
+                            <th>#</th>
+                            <th class="sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='uf_favorecida', ordem='asc' if filtros.ordenar_por == 'uf_favorecida' and filtros.ordem == 'desc' else 'desc') }}">
+                                    UF {% if filtros.ordenar_por == 'uf_favorecida' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th>Código de Barras</th>
+                            <th>Nota</th>
+                            <th>Filial</th>
+                            <th class="sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='valor_total', ordem='asc' if filtros.ordenar_por == 'valor_total' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Valor {% if filtros.ordenar_por == 'valor_total' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='data_vencimento', ordem='asc' if filtros.ordenar_por == 'data_vencimento' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Vencimento {% if filtros.ordenar_por == 'data_vencimento' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='status', ordem='asc' if filtros.ordenar_por == 'status' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Status {% if filtros.ordenar_por == 'status' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for guia in guias.items %}
+                        <tr>
+                            <td class="u-w-32">
+                                {% if guia.codigo_barras %}
+                                <input type="checkbox" class="form-check-input guia-checkbox"
+                                       value="{{ guia.id }}" title="Selecionar guia #{{ guia.id }}">
+                                {% endif %}
+                            </td>
+                            <td data-label="#">{{ guia.id }}</td>
+                            <td data-label="UF"><span class="badge badge-secondary">{{ guia.uf_favorecida }}</span></td>
+                            <td data-label="Código de Barras">
+                                {% if guia.codigo_barras %}
+                                    <span class="font-monospace small">{{ guia.codigo_barras }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Nota">{{ guia.nota.numnota if guia.nota else '-' }}</td>
+                            <td data-label="Filial">{{ guia.nota.codfilial if guia.nota else '-' }}</td>
+                            <td data-label="Valor">R$ {{ "%.2f"|format(guia.valor_total or 0) }}</td>
+                            <td data-label="Vencimento">{{ guia.data_vencimento.strftime('%d/%m/%Y') if guia.data_vencimento else '-' }}</td>
+                            <td data-label="Status">
+                                {% set status_badges = {
+                                    'PENDENTE': 'warning',
+                                    'EMITIDA': 'success',
+                                    'SEM_GNRE': 'dark',
+                                    'PAGA': 'primary',
+                                    'CANCELADA': 'danger',
+                                    'ERRO': 'secondary',
+                                    'EM_PROCESSAMENTO': 'info'
+                                } %}
+                                <span class="badge badge-{{ status_badges[guia.status]|default('secondary') }}">
+                                    {{ guia.status }}
+                                </span>
+                            </td>
+                            <td data-label="Ações">
+                                {% if guia.codigo_barras %}
+                                <a href="{{ url_for('guias.mostrar_codigo_barras', guia_id=guia.id) }}"
+                                   class="btn btn-sm btn-outline-primary" title="Código de barras">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo-barras"></use></svg>
+                                </a>
+                                {% endif %}
+                                {% if guia.status in ('EMITIDA', 'ERRO', 'PENDENTE') %}
+                                <a href="{{ url_for('guias.baixar_xml', guia_id=guia.id) }}"
+                                   class="btn btn-sm btn-outline-secondary" title="Baixar XML do lote">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo"></use></svg>
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="p-3">
+                <ul class="pagination justify-content-center mb-0">
+                    {% if guias.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ uri_filtros(page=guias.prev_num) }}">&laquo; Anterior</a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item disabled">
+                        <span class="page-link">Página {{ guias.page }} de {{ guias.pages }} ({{ guias.total }} guias)</span>
+                    </li>
+                    {% if guias.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ uri_filtros(page=guias.next_num) }}">Próxima &raquo;</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% else %}
+            <div class="alert alert-info m-3">Nenhuma guia encontrada com os filtros atuais.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // ============ Seleção em lote (checkboxes de impressão) ============
+    function atualizarContagemSelecionadas() {
+        var sel = document.querySelectorAll('.guia-checkbox:checked');
+        var count = sel.length;
+        document.getElementById('count-selecionadas').textContent = count;
+        var btn = document.getElementById('btn-imprimir-selecionadas');
+        if (btn) btn.disabled = count === 0;
+        var todas = document.getElementById('check-todas');
+        if (todas) {
+            var habilitadas = document.querySelectorAll('.guia-checkbox').length;
+            todas.checked = count > 0 && count === habilitadas;
+        }
+    }
+
+    var checkTodas = document.getElementById('check-todas');
+    if (checkTodas) {
+        checkTodas.addEventListener('change', function () {
+            var checked = checkTodas.checked;
+            document.querySelectorAll('.guia-checkbox').forEach(function (cb) {
+                cb.checked = checked;
+            });
+            atualizarContagemSelecionadas();
+        });
+    }
+
+    document.querySelectorAll('.guia-checkbox').forEach(function (cb) {
+        cb.addEventListener('change', atualizarContagemSelecionadas);
+    });
+
+    // ============ Botão "Imprimir selecionadas" ============
+    var btnImprimirSel = document.getElementById('btn-imprimir-selecionadas');
+    if (btnImprimirSel) {
+        btnImprimirSel.addEventListener('click', function () {
+            var selecionadas = Array.from(
+                document.querySelectorAll('.guia-checkbox:checked')
+            ).map(function (cb) { return parseInt(cb.value, 10); });
+
+            if (selecionadas.length === 0) {
+                alert('Nenhuma guia selecionada para impressão.');
+                return;
+            }
+            if (selecionadas.length > 50) {
+                alert('Seleção excede o limite de 50 guias por lote de impressão.');
+                return;
+            }
+
+            window.location.href = "{{ url_for('guias.imprimir_guias') }}?ids=" + selecionadas.join(',');
+        });
+    }
+
+    // Atalhos de período (Hoje / Ontem / Esta semana)
+    document.querySelectorAll('.set-period').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var dias = btn.getAttribute('data-dias');
+            var hoje = new Date();
+            var inicio = null;
+            var fim = null;
+
+            function fmt(d) {
+                return d.getFullYear() + '-' +
+                       String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                       String(d.getDate()).padStart(2, '0');
+            }
+
+            if (dias === 'semana') {
+                var dia = hoje.getDay();
+                var diff = (dia === 0) ? 6 : dia - 1;
+                inicio = new Date(hoje);
+                inicio.setDate(hoje.getDate() - diff);
+                fim = hoje;
+            } else {
+                var diasInt = parseInt(dias, 10);
+                inicio = new Date(hoje);
+                inicio.setDate(hoje.getDate() - diasInt);
+                fim = inicio;
+            }
+
+            document.querySelector('input[name="data_inicio"]').value = fmt(inicio);
+            document.querySelector('input[name="data_fim"]').value = fmt(fim);
+        });
+    });
+})();
+</script>
+{% endblock %}

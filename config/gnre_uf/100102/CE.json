@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "uf": "CE",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-11-10T13:56:50",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      },
+      {
+        "codigo": "21",
+        "descricao": "CONHECIMENTO DE TRANSPORTE"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "50",
+      "titulo": "Data da saida da Mercadoria",
+      "tipo": "D",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "S",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

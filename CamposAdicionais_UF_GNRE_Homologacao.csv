@@ -1,0 +1,183 @@
+﻿UF;CODIGO RECEITA;CODIGO;TITULO;TIPO;OBRIGATORIO
+AC;100030;149;Chave de acesso do DFe;T;Sim
+AC;100099;149;Chave de acesso do DFe;T;Sim
+AC;100102;149;Chave de acesso do DFe;T;Não
+AC;100080;135;OBS1:;T;Não
+AC;100080;136;OBS2:;T;Não
+AL;100013;150;Informação Complementar;T;Não
+AL;100021;150;Informação Complementar;T;Não
+AL;100030;150;Informação Complementar;T;Não
+AL;100048;150;Informação Complementar;T;Não
+AL;100056;150;Informação Complementar;T;Não
+AL;100099;150;Informação Complementar;T;Não
+AL;100102;150;Informação Complementar;T;Não
+AL;100110;150;Informação Complementar;T;Não
+AL;100129;150;Informação Complementar;T;Não
+AL;100137;150;Informação Complementar;T;Não
+AM;100099;26;Chave de Acesso da NFe;T;Sim
+AM;100102;115;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+AM;100030;114;Chave de Acesso do CTe/CTe-OS;T;Sim
+AM;100021;28;Manifesto de Carga;N;Não
+AM;100030;28;Manifesto de Carga;N;Não
+AM;100048;27;Observações;T;Não
+AM;100056;27;Observações;T;Não
+AM;100056;27;Observações;T;Não
+AM;100064;27;Observações;T;Não
+AM;100072;27;Observações;T;Não
+AP;100099;49;Chave de Acesso da NFe;T;Sim
+AP;100102;49;Chave de Acesso da NFe;T;Sim
+AP;100030;137;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+BA;100080;102;Chave de Acesso da NFe;T;Sim
+BA;100153;102;Chave de Acesso da NFe;T;Não
+BA;100153;108;Chave de Acesso do CTe/CTe-OS;T;Não
+BA;100030;97;Informações Complementares;T;Não
+BA;100099;97;Informações Complementares;T;Não
+CE;100056;57;Conhecimento de Transporte Internacional;T;Não
+CE;100056;57;Conhecimento de Transporte Internacional;T;Não
+CE;100056;56;Data do desembaraco;D;Não
+CE;100056;56;Data do desembaraco;D;Não
+CE;100137;35;GUIAST;N;Sim
+CE;100056;55;Valor Aduaneiro;N;Não
+CE;100056;55;Valor Aduaneiro;N;Não
+GO;100099;121;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+GO;100102;121;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+GO;100013;69;Informações Complementares;T;Não
+GO;100021;69;Informações Complementares;T;Não
+GO;100030;69;Informações Complementares;T;Não
+GO;100048;69;Informações Complementares;T;Não
+GO;100056;69;Informações Complementares;T;Não
+GO;100099;69;Informações Complementares;T;Não
+GO;100102;69;Informações Complementares;T;Não
+GO;100110;69;Informações Complementares;T;Não
+GO;100013;70;Informações Complementares 2;T;Não
+GO;100021;70;Informações Complementares 2;T;Não
+GO;100030;70;Informações Complementares 2;T;Não
+GO;100048;70;Informações Complementares 2;T;Não
+GO;100056;70;Informações Complementares 2;T;Não
+GO;100099;70;Informações Complementares 2;T;Não
+GO;100102;70;Informações Complementares 2;T;Não
+GO;100110;70;Informações Complementares 2;T;Não
+MA;100030;113;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+MA;100056;113;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+MA;100080;113;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+MA;100102;113;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+MG;100013;53;Informações Complementares;T;Não
+MG;100021;53;Informações Complementares;T;Não
+MG;100030;53;Informações Complementares;T;Não
+MG;100048;53;Informações Complementares;T;Não
+MG;100056;53;Informações Complementares;T;Não
+MG;100064;53;Informações Complementares;T;Não
+MG;100080;53;Informações Complementares;T;Não
+MG;100099;53;Informações Complementares;T;Não
+MG;600016;53;Informações Complementares;T;Não
+MS;100056;43;Chave de Acesso da NFe;T;Sim
+MS;100099;43;Chave de Acesso da NFe;T;Não
+MS;100102;105;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+MS;100129;105;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+MS;100030;95;Chave de Acesso do CTe/CTe-OS;T;Sim
+MT;100099;38;Chave de Acesso da NFe;T;Sim
+MT;100099;133;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+PA;100030;90;Chave de Acesso do CTe/CTe-OS;T;Sim
+PB;100099;34;Chave de Acesso da NFe;T;Sim
+PB;100129;34;Chave de Acesso da NFe;T;Não
+PB;100030;120;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+PB;100102;120;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+PE;100030;109;Chave de Acesso do CTe/CTe-OS;T;Não
+PI;100056;19;Observações;T;Não
+PR;100102;66;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+PR;100048;61;Informações Complementares;T;Sim
+PR;100056;61;Informações Complementares;T;Não
+PR;100099;61;Informações Complementares;T;Não
+PR;100102;61;Informações Complementares;T;Não
+PR;100056;65;Informações Complementares 2;T;Não
+PR;100099;65;Informações Complementares 2;T;Não
+PR;100102;65;Informações Complementares 2;T;Não
+PR;100056;67;Informações Complementares 4;T;Não
+PR;100048;154;Informações Complementares 5;T;Sim
+RJ;100056;142;Adicional Frete + Outras Despesas (DI);N;Não
+RJ;100099;132;Data de Emissão;D;Sim
+RJ;100102;132;Data de Emissão;D;Sim
+RJ;100013;127;Informações complementares;T;Não
+RJ;100021;127;Informações complementares;T;Não
+RJ;100030;127;Informações complementares;T;Não
+RJ;100048;127;Informações complementares;T;Não
+RJ;100056;127;Informações complementares;T;Não
+RJ;100080;127;Informações complementares;T;Não
+RJ;100099;127;Informações complementares;T;Não
+RJ;100102;127;Informações complementares;T;Não
+RJ;100110;127;Informações complementares;T;Não
+RN;100099;116;Chave de Acesso da NFe;T;Sim
+RN;100129;116;Chave de Acesso da NFe;T;Sim
+RN;100013;72;Informações Complementares;T;Não
+RN;100021;72;Informações Complementares;T;Não
+RN;100048;72;Informações Complementares;T;Não
+RN;100056;72;Informações Complementares;T;Não
+RN;100080;72;Informações Complementares;T;Não
+RO;100048;52;Chave de Acesso da NFe;T;Sim
+RO;100099;52;Chave de Acesso da NFe;T;Sim
+RO;100102;52;Chave de Acesso da NFe;T;Sim
+RO;100161;52;Chave de Acesso da NFe;T;Não
+RR;100013;50;Chave de Acesso da NFe;T;Não
+RR;100030;50;Chave de Acesso da NFe;T;Não
+RR;100048;50;Chave de Acesso da NFe;T;Não
+RR;100056;50;Chave de Acesso da NFe;T;Não
+RR;100080;50;Chave de Acesso da NFe;T;Não
+RR;100099;50;Chave de Acesso da NFe;T;Sim
+RR;100102;50;Chave de Acesso da NFe;T;Sim
+RR;100013;71;Informações Complementares;T;Não
+RR;100030;71;Informações Complementares;T;Não
+RR;100048;71;Informações Complementares;T;Não
+RR;100056;71;Informações Complementares;T;Não
+RR;100080;71;Informações Complementares;T;Não
+RR;100099;71;Informações Complementares;T;Não
+RR;100102;71;Informações Complementares;T;Não
+RR;100110;71;Informações Complementares;T;Não
+RS;100030;91;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+RS;100080;91;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Não
+RS;100099;91;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+RS;100102;91;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+RS;100129;91;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+RS;100021;99;Detalhamento da Receita;T;Não
+RS;100048;99;Detalhamento da Receita;T;Não
+RS;100080;99;Detalhamento da Receita;T;Não
+RS;100137;99;Detalhamento da Receita;T;Não
+RS;600016;99;Detalhamento da Receita;T;Não
+RS;100013;73;Informações Complementares 1;T;Não
+RS;100021;73;Informações Complementares 1;T;Não
+RS;100030;73;Informações Complementares 1;T;Não
+RS;100048;73;Informações Complementares 1;T;Não
+RS;100056;73;Informações Complementares 1;T;Não
+RS;100080;73;Informações Complementares 1;T;Não
+RS;100099;73;Informações Complementares 1;T;Não
+RS;100102;73;Informações Complementares 1;T;Não
+RS;100110;73;Informações Complementares 1;T;Não
+RS;100129;73;Informações Complementares 1;T;Não
+RS;100137;73;Informações Complementares 1;T;Não
+RS;600016;73;Informações Complementares 1;T;Não
+SC;100080;96;Chave de Acesso da NFe;T;Sim
+SC;100099;96;Chave de Acesso da NFe;T;Sim
+SC;100102;96;Chave de Acesso da NFe;T;Sim
+SE;100030;89;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+SE;100099;89;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+SE;100129;89;Chave de Acesso da NFe ou do CTe/CTe-OS;T;Sim
+SE;100102;94;Chave de Acesso do CTe/CTe-OS;T;Sim
+SE;100056;144;Data de Desembaraço aduaneiro;D;Sim
+SE;100030;84;Informações complementares;T;Não
+SE;100048;84;Informações complementares;T;Não
+SE;100056;84;Informações complementares;T;Não
+SE;100080;84;Informações complementares;T;Não
+SE;100099;84;Informações complementares;T;Não
+SE;100102;84;Informações complementares;T;Não
+SE;100110;84;Informações complementares;T;Não
+SE;100129;84;Informações complementares;T;Não
+SE;100137;84;Informações complementares;T;Não
+TO;100099;107;Chave de Acesso da NFe;T;Sim
+TO;100102;107;Chave de Acesso da NFe;T;Sim
+TO;100129;107;Chave de Acesso da NFe;T;Sim
+TO;100153;107;Chave de Acesso da NFe;T;Não
+TO;100013;106;OBSERVAÇÃO;T;Não
+TO;100021;106;OBSERVAÇÃO;T;Não
+TO;100048;106;OBSERVAÇÃO;T;Sim
+TO;100056;106;OBSERVAÇÃO;T;Não
+TO;100080;106;OBSERVAÇÃO;T;Não
+TO;100099;106;OBSERVAÇÃO;T;Sim

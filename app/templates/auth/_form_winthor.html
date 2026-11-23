@@ -1,0 +1,35 @@
+{# Formulário de entrada com usuário e senha do Winthor.
+
+   Fica num include para poder ser reaproveitado por outra tela de entrada sem
+   duplicar marcação — duplicar seria a garantia de que um dia os dois divergem,
+   e um deles perde o CSRF ou o `next`.
+
+   `auto_foco` liga o foco automático no campo de usuário. #}
+<form method="POST" action="{{ url_for('auth.login') }}{% if proximo %}?next={{ proximo|urlencode }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if proximo %}<input type="hidden" name="next" value="{{ proximo }}">{% endif %}
+
+    <div class="dg-campo">
+        <label for="usuariodb">Usuário</label>
+        <input class="dg-input" type="text" id="usuariodb" name="usuariodb"
+               placeholder="Usuário do Winthor"
+               autocomplete="username" autocapitalize="none" spellcheck="false"
+               {% if auto_foco %}autofocus{% endif %} required>
+    </div>
+
+    <div class="dg-campo">
+        <label for="senha">Senha</label>
+        <input class="dg-input" type="password" id="senha" name="senha"
+               placeholder="Senha do Winthor"
+               autocomplete="current-password" required>
+    </div>
+
+    <div class="dg-check">
+        <input type="checkbox" id="manter_conectado" name="manter_conectado" value="1">
+        <label for="manter_conectado">Manter conectado</label>
+    </div>
+
+    {# Com o SSO configurado, a ação principal da tela é o botão do SSO (§5.2);
+       o Entrar do Winthor vira secundário — é a contingência. #}
+    <button type="submit" class="dg-btn {{ 'dg-btn--secundario' if botao_secundario else 'dg-btn--primario' }} dg-btn--bloco">Entrar{% if botao_secundario %} com o Winthor{% endif %}</button>
+</form>

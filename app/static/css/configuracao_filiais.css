@@ -1,0 +1,51 @@
+/* Extraído de filiais.html em 28/11/2026 (estilo em arquivo, design.md §28). */
+.fil-tabela {
+        margin-bottom: 0;
+    }
+    .fil-tabela th {
+        border-top: 0;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--gnre-text-muted);
+        white-space: nowrap;
+    }
+    .fil-tabela td {
+        vertical-align: middle;
+    }
+    .fil-tabela tbody tr {
+        cursor: pointer;
+    }
+    .fil-tabela tbody tr.fil-linha-ativa {
+        background: rgba(40, 167, 69, 0.07);
+        box-shadow: inset 3px 0 0 0 #28a745;
+    }
+    .fil-tabela tbody tr.fil-linha-ativa:hover {
+        background: rgba(40, 167, 69, 0.12);
+    }
+    /* Checkbox sem .form-check-input: aquela classe do Bootstrap 4 é
+       position:absolute com margem negativa e, fora de um wrapper
+       .form-check, o campo escapava da célula da tabela. */
+    .fil-ck {
+        position: static;
+        width: 1.1rem;
+        height: 1.1rem;
+        margin: 0;
+        cursor: pointer;
+    }
+    .fil-codigo {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Em telas estreitas a tabela não deve estourar a largura do card */
+    @media (max-width: 575.98px) {
+        .fil-tabela th,
+        .fil-tabela td {
+            padding-left: var(--space-2);
+            padding-right: var(--space-2);
+        }
+        .fil-tabela th:first-child,
+        .fil-tabela td:first-child {
+            padding-left: var(--space-2);
+        }
+    }

@@ -1,0 +1,450 @@
+/* =========================================================
+   GUIA GNRE — estilo boleto (modelo oficial)
+   Layout: 1 via em 1 folha A4 (25/08/2026 — removida a 2ª via;
+   pagamentos são feitos pela internet)
+   Usado em /guias/<id>/codigo-barras e /guias/imprimir
+   ========================================================= */
+.gnre-boleto-wrap {
+    background: #f0f1f3;
+    padding: 10px 0;
+}
+
+.gnre-boleto {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #000;
+    background: #fff;
+    border: 1px solid #555;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto 10px auto;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* =========================================================
+   Carimbo diagonal "PAGO" (apenas guias com status PAGA)
+   Sobreposto no centro de cada via; impresso junto com a
+   guia para evitar pagamento em duplicidade.
+   ========================================================= */
+.gnre-carimbo-pago {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    z-index: 5;
+    pointer-events: none;
+    font-size: 44px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #c00;
+    border: 5px solid #c00;
+    border-radius: 10px;
+    padding: 4px 32px;
+    background: rgba(255, 255, 255, 0.6);
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* Cabeçalho */
+.gnre-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid #000;
+    padding: 6px 12px;
+    background: #f8f8f8;
+}
+.gnre-header .title {
+    font-size: 14px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    line-height: 1.15;
+}
+.gnre-header .uf-box {
+    border: 2px solid #000;
+    padding: 3px 16px;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+    min-width: 94px;
+}
+.gnre-header .uf-box small {
+    display: block;
+    font-size: 8px;
+    font-weight: normal;
+    letter-spacing: 1px;
+}
+
+/* Emitente */
+.gnre-emitente {
+    border-bottom: 2px solid #000;
+    padding: 6px 12px;
+}
+.gnre-emitente .sec-title {
+    font-size: 9px;
+    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #000;
+}
+.gnre-emitente .nome {
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+.gnre-emitente .doc {
+    font-size: 10px;
+    margin-left: 8px;
+    font-weight: normal;
+}
+.gnre-emitente .endereco-linha {
+    margin-top: 3px;
+}
+
+/* Bloco "Quadro de Valores" */
+.gnre-secao {
+    border-bottom: 1px solid #000;
+    padding: 4px 12px;
+}
+.gnre-secao:last-child {
+    border-bottom: none;
+}
+.gnre-secao .sec-title {
+    font-size: 9px;
+    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #000;
+    background: #f8f8f8;
+    margin: -5px -12px 4px;
+    padding: 3px 12px;
+    border-bottom: 1px solid #ccc;
+}
+
+/* Células label/valor padrão */
+.gnre-grid {
+    display: flex;
+    flex-wrap: wrap;
+}
+.gnre-cell {
+    padding: 2px 8px 2px 0;
+    min-height: 26px;
+}
+.gnre-cell .label {
+    font-size: 8px;
+    text-transform: uppercase;
+    color: #000;
+    letter-spacing: 0.5px;
+    display: block;
+}
+.gnre-cell .value {
+    font-size: 12px;
+    font-weight: 800;
+    display: block;
+    line-height: 1.2;
+}
+.gnre-cell .value.normal {
+    font-weight: 600;
+}
+
+/* Nº da nota em caixa invertida — legível mesmo com toner apagado */
+.gnre-cell .value.nota-destaque {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #fff;
+    background: #000;
+    padding: 2px 12px;
+    border-radius: 3px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* Tabela de notas vinculadas (guia consolidada tipoGnre=1) —
+   lista TODAS as notas do grupo na via única */
+.gnre-notas-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+    margin: 2px 0 3px 0;
+}
+.gnre-notas-table th {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #000;
+    border-bottom: 1px solid #000;
+    padding: 2px 6px;
+    text-align: left;
+    background: #f8f8f8;
+}
+.gnre-notas-table th:nth-child(3),
+.gnre-notas-table th:nth-child(4),
+.gnre-notas-table th:nth-child(5),
+.gnre-notas-table td:nth-child(3),
+.gnre-notas-table td:nth-child(4),
+.gnre-notas-table td:nth-child(5) {
+    text-align: right;
+}
+.gnre-notas-table td {
+    border-bottom: 1px dotted #ccc;
+    padding: 2px 6px;
+    font-weight: 600;
+}
+.gnre-notas-table td.nota {
+    white-space: nowrap;
+}
+/* Nº da nota em destaque (25/08/2026) — caixa invertida legível */
+.gnre-notas-table .nota-num {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #fff;
+    background: #000;
+    padding: 1px 8px;
+    border-radius: 3px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.gnre-notas-table tr.ancora td {
+    background: #f4f4f4;
+}
+.gnre-notas-obs {
+    font-size: 8px;
+    color: #333;
+    margin-top: 2px;
+    font-weight: normal;
+}
+
+/* Tabela de valores */
+.gnre-valores {
+    display: flex;
+    border-collapse: collapse;
+}
+.gnre-valores .col {
+    flex: 1;
+    text-align: center;
+    padding: 5px 4px;
+    border-right: 1px solid #ddd;
+    min-height: 50px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.gnre-valores .col:last-child {
+    border-right: none;
+    background: #f8f8f8;
+    border-left: 2px solid #000;
+}
+.gnre-valores .label {
+    font-size: 8px;
+    text-transform: uppercase;
+    color: #000;
+    letter-spacing: 0.5px;
+    display: block;
+}
+.gnre-valores .value {
+    font-size: 13px;
+    font-weight: 800;
+    display: block;
+}
+.gnre-valores .col.total .label,
+.gnre-valores .col.total .value {
+    font-size: 10px;
+    font-weight: bold;
+}
+
+/* Área do código de barras */
+.gnre-barcode-area {
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.gnre-barcode-area .barcode-box {
+    flex: 1;
+    min-width: 280px;
+    text-align: center;
+}
+.gnre-barcode-area .barcode-box img,
+.gnre-barcode-area .barcode-box svg {
+    width: 100%;
+    max-width: 640px;
+    max-height: 62px;
+    height: auto;
+}
+.gnre-barcode-area .codigo-barras-num {
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 3px;
+}
+.gnre-barcode-area .linha-digitalvel {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-align: center;
+    margin-top: 2px;
+}
+
+/* Area do PIX / QR Code */
+.gnre-pix {
+    text-align: center;
+    border-left: 1px dashed #999;
+    padding-left: 12px;
+    min-width: 140px;
+    max-width: 160px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.gnre-pix .label {
+    font-size: 8px;
+    text-transform: uppercase;
+    color: #000;
+    margin-bottom: 2px;
+}
+.gnre-pix .qrcode-img {
+    width: 100%;
+    max-width: 110px;
+    height: auto;
+    border: 1px solid #999;
+    padding: 3px;
+    background: #fff;
+}
+.gnre-pix .pix-copia-cola {
+    font-size: 7px;
+    word-break: break-all;
+    color: #333;
+    margin-top: 4px;
+    max-height: 30px;
+    overflow: hidden;
+    line-height: 1.1;
+}
+
+/* Chave PIX (copia-e-cola) em largura total — fica abaixo do código de
+   barras/QR, ocupando todo o espaço lateral da guia. O campo de observação
+   (informações complementares) permanece dentro da área de impressão. */
+.gnre-pix-full {
+    border-top: 1px solid #ddd;
+    padding: 4px 12px;
+    font-size: 8px;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    color: #333;
+    line-height: 1.2;
+    text-align: left;
+}
+
+/* Informações complementares */
+.gnre-complementares {
+    padding: 5px 12px;
+    border-top: 1px solid #ddd;
+}
+.gnre-complementares .chave {
+    word-break: break-all;
+    font-size: 11px;
+}
+
+/* Rodapé */
+.gnre-rodape {
+    padding: 5px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    background: #f8f8f8;
+    border-top: 1px solid #999;
+}
+.gnre-rodape .valido {
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.gnre-rodape .via {
+    font-size: 10px;
+    text-transform: uppercase;
+}
+
+/* Barra de ações (não imprime) */
+.gnre-acoes {
+    max-width: 800px;
+    margin: 14px auto;
+    text-align: center;
+}
+
+/* Separação visual entre guias na impressão em lote */
+.gnre-lote-guia {
+    margin-bottom: 8mm;
+    break-inside: avoid-page;
+}
+
+/* =========================================================
+   IMPRESSÃO — esconde a aplicação; 1 via em 1 página A4
+   ========================================================= */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 6mm;
+    }
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .app-sidebar,
+    .app-topbar,
+    .flash-container,
+    .gnre-acoes,
+    .app-main .gnre-boleto-wrap .back-link {
+        display: none !important;
+    }
+    .app-wrapper {
+        display: block !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .app-main {
+        margin-left: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    .app-content {
+        padding: 0 !important;
+        overflow: visible !important;
+        max-width: 100% !important;
+    }
+    .gnre-boleto-wrap {
+        background: #fff !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+    .gnre-boleto {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 0 4mm 0 !important;
+        break-inside: avoid-page;
+    }
+    .gnre-lote-guia {
+        margin: 0 !important;
+    }
+}

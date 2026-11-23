@@ -1,0 +1,23 @@
+/* Extraído de listar.html em 28/11/2026 (estilo em arquivo, design.md §28). */
+/* Corrige posicionamento dos checkboxes dentro das células da tabela.
+       A classe .form-check-input do Bootstrap 4 usa position:absolute +
+       margin negativo, o que desloca o checkbox para fora da célula. */
+    #tabela-guias .form-check-input,
+    #tabela-guias td:first-child .form-check-input {
+        position: static !important;
+        margin: 0 !important;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    #tabela-guias td:first-child {
+        text-align: center;
+        vertical-align: middle;
+    }
+    #tabela-guias thead th:first-child {
+        text-align: center;
+        vertical-align: middle;
+    }
+    #tabela-guias thead #check-todas {
+        position: static !important;
+        margin: 0 !important;
+    }

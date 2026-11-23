@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "uf": "TO",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-11-10T13:57:04",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "22",
+        "descricao": "CHAVE DA NFe"
+      },
+      {
+        "codigo": "23",
+        "descricao": "CHAVE DO CTe/CTe-OS"
+      },
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "80",
+      "titulo": "Chave de Acesso da NFe",
+      "tipo": "T",
+      "obrigatorio": "S"
+    },
+    {
+      "codigo": "72",
+      "titulo": "OBSERVAÇÃO",
+      "tipo": "T",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ],
+  "valorMinimoPagamento": 3.0,
+  "valorMinimoPagamentoFonte": "Portaria SEFAZ-TO n. 801/2019, redacao da Portaria SEFAZ n. 703/2026 (acrescimo automatico pela UF)"
+}

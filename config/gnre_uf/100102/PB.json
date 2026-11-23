@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "uf": "PB",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:18:16",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "N",
+    "tipos": []
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "N",
+  "camposAdicionais": [
+    {
+      "codigo": "99",
+      "titulo": "Chave de Acesso da NFe ou do CTe/CTE-OS",
+      "tipo": "T",
+      "obrigatorio": "S"
+    }
+  ],
+  "aceitaPgPix": "S",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "uf": "DF",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:17:10",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "22",
+        "descricao": "CHAVE DA NFe"
+      },
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      },
+      {
+        "codigo": "01",
+        "descricao": "NOTA FISCAL AVULSA"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "N",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "N",
+  "camposAdicionais": [],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

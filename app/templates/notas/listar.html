@@ -1,0 +1,1867 @@
+{% extends "base.html" %}
+
+{% block title %}Notas Fiscais{% endblock %}
+{% block page_title %}Notas Fiscais com DIFAL{% endblock %}
+
+{% block extra_css %}
+{# CSS desta tela em arquivo próprio: o template estava com ~170 linhas de
+   <style> inline, que é exatamente o que a marca não consegue sobrescrever
+   (design.md §0.4, item 8) e o que impedia reaproveitar o padrão. #}
+<link href="{{ url_for('static', filename='css/notas.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    {# ------------------------------------------------------------ filtros #}
+    <div class="card filters-card">
+        {% set qtd_filtros = [1 if filtros.data_inicio else 0, 1 if filtros.data_fim else 0, 1 if filtros.uf else 0, 1 if filtros.filial else 0, 1 if filtros.busca else 0, 1 if filtros.status_gnre else 0]|sum %}
+        <div class="filtros-cabecalho" id="headingFiltros">
+            <button type="button" class="filtros-toggle"
+                    data-toggle="collapse" data-target="#collapseFiltros"
+                    aria-expanded="{{ 'true' if qtd_filtros > 0 else 'false' }}" aria-controls="collapseFiltros">
+                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-filtrar"></use></svg>
+                Filtros{% if qtd_filtros > 0 %} <span class="badge badge-info">{{ qtd_filtros }}</span>{% endif %}
+                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-chevron-baixo"></use></svg>
+            </button>
+            {# O status da NOTA é um recorte que o usuário troca o tempo todo:
+               fica sempre à vista, como grupo de botões, em vez de ocupar uma
+               linha inteira acima da tabela. #}
+            <div class="chips-status btn-group btn-group-sm" role="group" aria-label="Status da nota">
+                <a href="?{{ uri_filtros(status='ATIVA') }}"
+                   class="btn {{ 'btn-success' if filtros.status == 'ATIVA' else 'btn-outline-success' }}"
+                   {% if filtros.status == 'ATIVA' %}aria-pressed="true"{% endif %}>Ativas</a>
+                <a href="?{{ uri_filtros(status='CANCELADA') }}"
+                   class="btn {{ 'btn-danger' if filtros.status == 'CANCELADA' else 'btn-outline-danger' }}"
+                   {% if filtros.status == 'CANCELADA' %}aria-pressed="true"{% endif %}>Canceladas</a>
+                <a href="?{{ uri_filtros(status='DEVOLVIDA') }}"
+                   class="btn {{ 'btn-secondary' if filtros.status == 'DEVOLVIDA' else 'btn-outline-secondary' }}"
+                   {% if filtros.status == 'DEVOLVIDA' %}aria-pressed="true"{% endif %}>Devolvidas</a>
+                <a href="?{{ uri_filtros(status='') }}"
+                   class="btn {{ 'btn-info' if not filtros.status else 'btn-outline-info' }}"
+                   {% if not filtros.status %}aria-pressed="true"{% endif %}>Todas</a>
+            </div>
+        </div>
+        <div id="collapseFiltros" class="collapse {{ 'show' if qtd_filtros > 0 else '' }}">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('notas.listar') }}" class="form-row">
+                <input type="hidden" name="status" value="{{ filtros.status }}">
+
+                <div class="col-xl-2 col-md-4 col-6">
+                    <label>Período inicial</label>
+                    <input type="date" class="form-control" name="data_inicio"
+                           value="{{ filtros.data_inicio.strftime('%Y-%m-%d') if filtros.data_inicio }}"
+                           onchange="this.form.submit()">
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <label>Período final</label>
+                    <input type="date" class="form-control" name="data_fim"
+                           value="{{ filtros.data_fim.strftime('%Y-%m-%d') if filtros.data_fim }}"
+                           onchange="this.form.submit()">
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <label>UF</label>
+                    <select class="form-control" name="uf" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        {% for uf in ufs %}
+                        <option value="{{ uf }}" {% if filtros.uf == uf %}selected{% endif %}>{{ uf }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-xl-1 col-md-4 col-6">
+                    <label>Filial</label>
+                    <select class="form-control" name="filial" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        {% for filial in filiais %}
+                        <option value="{{ filial }}" {% if filtros.filial == filial %}selected{% endif %}>{{ filial }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-xl-2 col-md-4 col-6">
+                    <label>Situação GNRE</label>
+                    <select class="form-control" name="status_gnre" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        <option value="SEM_GUIA" {% if filtros.status_gnre == 'SEM_GUIA' %}selected{% endif %}>Não integrada</option>
+                        <option value="EMITIDA" {% if filtros.status_gnre == 'EMITIDA' %}selected{% endif %}>Emitida</option>
+                        <option value="EM_PROCESSAMENTO" {% if filtros.status_gnre == 'EM_PROCESSAMENTO' %}selected{% endif %}>Em processamento</option>
+                        <option value="PENDENTE" {% if filtros.status_gnre == 'PENDENTE' %}selected{% endif %}>Pendente</option>
+                        <option value="ABAIXO_MINIMO" {% if filtros.status_gnre == 'ABAIXO_MINIMO' %}selected{% endif %}>Abaixo do mínimo</option>
+                        <option value="SEM_GNRE" {% if filtros.status_gnre == 'SEM_GNRE' %}selected{% endif %}>Sem GNRE (ES/SP)</option>
+                        <option value="PAGA" {% if filtros.status_gnre == 'PAGA' %}selected{% endif %}>Paga</option>
+                        <option value="ERRO" {% if filtros.status_gnre == 'ERRO' %}selected{% endif %}>Erro</option>
+                        <option value="CANCELADA" {% if filtros.status_gnre == 'CANCELADA' %}selected{% endif %}>Cancelada</option>
+                    </select>
+                </div>
+                <div class="col-xl-3 col-md-4 col-12">
+                    <label for="campo-busca">Busca</label>
+                    <input type="text" class="form-control" name="busca"
+                           placeholder="Cliente, nota ou CNPJ (digite para filtrar)"
+                           value="{{ filtros.busca }}"
+                           id="campo-busca">
+                </div>
+                <div class="col-12">
+                    <div class="filtros-atalhos">
+                        <span class="filtros-atalhos__rotulo mr-1">Atalhos</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="0">Hoje</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="1">Ontem</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary set-period" data-dias="semana">Esta semana</button>
+                        {% if qtd_filtros > 0 %}
+                        <a href="{{ url_for('notas.listar') }}" class="btn btn-sm btn-link">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-fechar"></use></svg> Limpar filtros
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+        </div>
+    </div>
+
+    {# -------------------------------------------------------------- lista #}
+    <div class="card">
+        <div class="card-header notas-toolbar">
+            <div class="notas-toolbar__titulo">
+                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-lista"></use></svg> Notas com DIFAL
+                <span class="notas-toolbar__contagem">{{ notas.total }} {{ 'nota' if notas.total == 1 else 'notas' }}</span>
+                {# 18/08/2026: badge de auto-refresh — exibido só enquanto houver
+                   guia "Em processamento" na listagem. O JS (auto-refresh) faz a
+                   contagem regressiva e recarrega a página a cada ciclo de
+                   reconsulta (intervalo parametrizado no backend). #}
+                {% if tem_em_processamento %}
+                <span id="gnre-autorefresh-badge" class="badge badge-info"
+                      title="Há guias aguardando o retorno do portal GNRE. A página atualiza automaticamente a cada ciclo de reconsulta.">
+                    <span id="gnre-autorefresh-texto"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg> Atualizando...</span>
+                </span>
+                {% endif %}
+            </div>
+            <div class="notas-toolbar__acoes">
+                {# Atalhos de seleção ficam num menu: eram três botões que
+                   ocupavam a linha inteira do cabeçalho. As AÇÕES — as que o
+                   usuário executa — continuam à vista. #}
+                <div class="dropdown">
+                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                            id="btn-menu-selecao" data-toggle="dropdown"
+                            aria-haspopup="true" aria-expanded="false"
+                            title="Atalhos para marcar notas nesta página">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg> Selecionar
+                    </button>
+                    <div class="dropdown-menu" aria-labelledby="btn-menu-selecao">
+                        <button type="button" class="dropdown-item" id="btn-marcar-imprimir"
+                                title="Marcar todas as notas com guia disponível para impressão">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-concluido"></use></svg> Marcar para imprimir
+                        </button>
+                        <button type="button" class="dropdown-item" id="btn-marcar-integrar"
+                                title="Marcar todas as notas sem guia (pendentes de integração)">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-agil"></use></svg> Marcar para integrar
+                        </button>
+                        <div class="dropdown-divider"></div>
+                        <button type="button" class="dropdown-item" id="btn-limpar-selecao"
+                                title="Desmarcar todas as notas selecionadas">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-fechar"></use></svg> Limpar seleção
+                        </button>
+                    </div>
+                </div>
+                <div class="notas-toolbar__divisor" aria-hidden="true"></div>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-imprimir-guias"
+                        disabled title="Imprimir as guias das notas selecionadas">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Imprimir guias (<span id="count-print-selecionadas">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-success" id="btn-integrar-selecionadas"
+                        disabled title="Integrar as notas selecionadas">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-agil"></use></svg> Integrar (<span id="count-selecionadas">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-dark" id="btn-lancar-pclanc-lote"
+                        disabled title="Lançar no PCLANC (via sistema) as guias das notas selecionadas com status EMITIDA/SEM_GNRE">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-implantar"></use></svg> Lançar Winthor (<span id="count-lancavel">0</span>)
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if notas.items %}
+            <div class="lista-scroll">
+                <table class="table table-hover mb-0" id="tabela-notas">
+                    <thead>
+                        <tr>
+                            <th class="cel-check">
+                                <input type="checkbox" class="form-check-input" id="check-todas"
+                                       title="Selecionar todas as notas desta página"
+                                       aria-label="Selecionar todas as notas desta página">
+                            </th>
+                            <th class="cel-nota sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='numnota', ordem='asc' if filtros.ordenar_por == 'numnota' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Nota {% if filtros.ordenar_por == 'numnota' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="cel-emissao sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='data_emissao', ordem='asc' if filtros.ordenar_por == 'data_emissao' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Emissão {% if filtros.ordenar_por == 'data_emissao' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="cel-cliente sortable">
+                                <a href="?{{ uri_filtros(ordenar_por='cliente', ordem='asc' if filtros.ordenar_por == 'cliente' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Cliente {% if filtros.ordenar_por == 'cliente' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="cel-situacao" title="Situação da GNRE gerada para a nota">Situação GNRE</th>
+                            <th class="cel-valores sortable" title="Ordenar pelo valor total da nota">
+                                <a href="?{{ uri_filtros(ordenar_por='valor_total', ordem='asc' if filtros.ordenar_por == 'valor_total' and filtros.ordem == 'desc' else 'desc') }}">
+                                    Valores {% if filtros.ordenar_por == 'valor_total' %}<span class="sort-indicator">{{ '▲' if filtros.ordem == 'asc' else '▼' }}{% endif %}
+                                </a>
+                            </th>
+                            <th class="cel-acoes">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for nota in notas.items %}
+                        {# Guia ativa da nota = primeira NÃO CANCELADA (para recibo,
+                           reconsulta, cancelamento e ações). Guias canceladas são
+                           mantidas no histórico mas NÃO são a guia ativa. #}
+                        {% set guias_ativas = (nota._guias_cache|rejectattr('status', 'equalto', 'CANCELADA')|list) if nota._guias_cache else [] %}
+                        {% set guia_nota = guias_ativas[0] if guias_ativas else (nota._guias_cache[0] if nota._guias_cache else None) %}
+                        {% set guia_xml = (guias_ativas|selectattr('status', 'in', ['EMITIDA', 'ERRO', 'PENDENTE'])|list|first) if guias_ativas else None %}
+                        {% set situacao = situacoes.get(nota.id, 'SEM_GUIA') %}
+                        {% set badge_info = situacao_badges.get(situacao, ('secondary', situacao)) %}
+                        {# Guia consolidada (tipoGnre=1): nota âncora ou não-âncora
+                           de uma guia multi-documentos (vínculo N:N). A não-âncora
+                           NÃO tem ações próprias — imprime/paga pela âncora. #}
+                        {% set multi = multi_info.get(nota.id) if multi_info else None %}
+                        {# Nota integrável quando não tem guia OU quando todas as
+                           guias existentes estão CANCELADAS (reintegração) #}
+                        {% set integravel = (situacao == 'SEM_GUIA' or situacao == 'CANCELADA') and nota.status == 'ATIVA' and not multi %}
+                        {# 17/08/2026: guias de notas CANCELADAS/DEVOLVIDAS NÃO são
+                           imprimíveis (medida de segurança) — apenas notas ATIVAS.
+                           Guias consolidadas: somente a nota ÂNCORA tem ações. #}
+                        {% set imprimivel = situacao != 'SEM_GUIA' and nota.status == 'ATIVA' and guia_nota and guia_nota.codigo_barras and (not multi or multi.is_ancora) %}
+                        {# Guias SEM_GNRE (ES/SP) não têm código de barras mas podem ser
+                           lançadas no PCLANC — checkbox habilitado para o botão de lote #}
+                        {% set lancavel = guia_nota and guia_nota.status == 'SEM_GNRE' and (not multi or multi.is_ancora) %}
+                        {# Quantidade de lançamentos PCLANC ATIVOS da guia ativa
+                           (status != 'CANCELADO'). Pré-computada no backend. #}
+                        {% set lanc_ativos = (nota._lancamentos_ativos_por_guia.get(guia_nota.id, 0) if nota._lancamentos_ativos_por_guia and guia_nota else 0) %}
+                        {# Linha com pendência = tem guia para imprimir/lançar e o
+                           PCLANC ainda não foi lançado. Depois de lançado, a linha
+                           deixa de pedir ação. #}
+                        {% set pendente = (imprimivel or lancavel) and lanc_ativos == 0 %}
+                        {% set protocolos = (nota._guias_cache|selectattr('recibo_lote')|list) if nota._guias_cache else [] %}
+                        <tr class="{{ 'linha-pendente' if pendente else '' }}">
+                            <td class="cel-check" data-label="Selecionar">
+                                {% if integravel %}
+                                <input type="checkbox" class="form-check-input nota-checkbox"
+                                       value="{{ nota.id }}" data-numnota="{{ nota.numnota }}"
+                                       data-integravel="1"
+                                       title="Selecionar para integração GNRE"
+                                       aria-label="Selecionar nota {{ nota.numnota }} para integração">
+                                {% elif imprimivel %}
+                                <input type="checkbox" class="form-check-input nota-checkbox"
+                                       value="{{ nota.id }}" data-numnota="{{ nota.numnota }}"
+                                       data-imprimivel="1"
+                                       title="Selecionar para impressão da guia"
+                                       aria-label="Selecionar nota {{ nota.numnota }} para impressão">
+                                {% elif lancavel %}
+                                <input type="checkbox" class="form-check-input nota-checkbox"
+                                       value="{{ nota.id }}" data-numnota="{{ nota.numnota }}"
+                                       data-lancavel="1"
+                                       title="Selecionar para lançamento no PCLANC (SP/ES)"
+                                       aria-label="Selecionar nota {{ nota.numnota }} para lançamento no PCLANC">
+                                {% else %}
+                                <input type="checkbox" class="form-check-input nota-checkbox"
+                                       value="{{ nota.id }}" data-numnota="{{ nota.numnota }}"
+                                       disabled title="Sem ação disponível"
+                                       aria-label="Nota {{ nota.numnota }} sem ação disponível">
+                                {% endif %}
+                            </td>
+                            {# 1. Identificação #}
+                            <td class="cel-nota" data-label="Nota">
+                                <span class="nota-num">{{ nota.numnota }}</span>
+                                <span class="nota-meta">
+                                    <span class="nota-meta__filial">Fil {{ nota.codfilial }}</span><span
+                                          class="nota-meta__data">{{ nota.data_emissao.strftime('%d/%m/%y') if nota.data_emissao else '—' }}</span>
+                                </span>
+                            </td>
+                            <td class="cel-emissao" data-label="Emissão">{{ nota.data_emissao.strftime('%d/%m/%y') if nota.data_emissao else '—' }}</td>
+                            <td class="cel-cliente" data-label="Cliente">
+                                <div class="cliente-linha">
+                                    <span class="uf-chip" title="UF de destino">{{ nota.uf_destino or '—' }}</span>
+                                    <span class="cliente-nome"
+                                          title="{{ nota.cliente }}{% if nota.municipio_destino %} — {{ nota.municipio_destino }}{% endif %}">{{ nota.cliente }}</span>
+                                </div>
+                            </td>
+                            {# 2. Situação GNRE (e o que destoa do normal) #}
+                            <td class="cel-situacao" data-label="Situação GNRE">
+                                <div class="situacao-badges">
+                                    {# 18/08/2026: badge "Em processamento" ganha spinner
+                                       animado (dg-icone--girar, da biblioteca) para indicar que a
+                                       guia está aguardando o retorno do portal. #}
+                                    <span class="badge badge-{{ badge_info[0] }}">{% if situacao == 'EM_PROCESSAMENTO' %}<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> {% endif %}{{ badge_info[1] }}</span>
+                                    {% if multi %}
+                                    <span class="badge badge-info"
+                                          title="Guia consolidada #{{ multi.guia_id }} (tipoGnre=1) com {{ multi.qtd_notas }} nota(s){% if multi.numnota_ancora %} — âncora: nota {{ multi.numnota_ancora }}{% endif %}">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-camadas"></use></svg> {{ multi.qtd_notas }} notas
+                                    </span>
+                                    {% endif %}
+                                    {% if nota.status != 'ATIVA' %}
+                                    {% set status_badges = {'CANCELADA': 'danger', 'DEVOLVIDA': 'secondary'} %}
+                                    <span class="badge badge-{{ status_badges.get(nota.status, 'secondary') }}"
+                                          title="Status da nota (Winthor)">{{ nota.status }}</span>
+                                    {% endif %}
+                                    {# 18/08/2026: bare badge "P"/"H" (verde/amarelo) para
+                                       economizar espaço — tooltip preserva o significado. #}
+                                    {% if guia_nota and guia_nota.ambiente_integracao %}
+                                    {% set amb_prod = guia_nota.ambiente_integracao == 'producao' %}
+                                    <span class="badge badge-ambiente {{ 'badge-success' if amb_prod else 'badge-warning' }}"
+                                          title="{{ 'Emissão em Produção' if amb_prod else 'Emissão em Homologação' }}"
+                                          aria-label="{{ 'Emissão em Produção' if amb_prod else 'Emissão em Homologação' }}">{{ 'P' if amb_prod else 'H' }}</span>
+                                    {% endif %}
+                                </div>
+                                {# Protocolos (recibos) da nota — DROPDOWN compacto.
+                                   O botão principal mostra o protocolo da guia ativa e o
+                                   menu lista TODO o histórico (guia + protocolo + status),
+                                   abrindo o modal de Recibo/Protocolo ao clicar. #}
+                                {% if protocolos and guia_nota %}
+                                <div class="protocolo-linha dropdown">
+                                    <button type="button" class="protocolo-btn"
+                                            title="Guia #{{ guia_nota.id }} — protocolo no portal. Clique para detalhes"
+                                            onclick="abrirModalRecibo({{ guia_nota.id }})">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-biometria"></use></svg>
+                                        <code>{{ guia_nota.recibo_lote }}</code>
+                                    </button>
+                                    {% if protocolos|length > 1 %}
+                                    <button type="button" class="protocolo-toggle dropdown-toggle"
+                                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                                            title="Histórico de protocolos ({{ protocolos|length }})">
+                                        <span class="caret"></span>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right protocolo-dropdown">
+                                        <h6 class="dropdown-header">Protocolos da nota ({{ protocolos|length }})</h6>
+                                        {% for g_proto in protocolos %}
+                                        {% set proto_badge = {'EMITIDA': 'success', 'PAGA': 'primary', 'ERRO': 'danger', 'EM_PROCESSAMENTO': 'info', 'PENDENTE': 'warning', 'CANCELADA': 'secondary'}.get(g_proto.status, 'secondary') %}
+                                        <button type="button" class="dropdown-item"
+                                                onclick="abrirModalRecibo({{ g_proto.id }})"
+                                                title="Guia #{{ g_proto.id }} — {{ g_proto.status }}">
+                                            <span class="badge badge-{{ proto_badge }}">#{{ g_proto.id }}</span>
+                                            <code>{{ g_proto.recibo_lote }}</code>
+                                        </button>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </td>
+                            {# 3. Valores — ordem definida pelo usuário (24/10/2026):
+                               DIFAL > FCP > Valor da Nota. O DIFAL é o número da
+                               operação; os outros dois são contexto. Algarismos
+                               tabulares: não dançam entre linhas. #}
+                            <td class="cel-valores" data-label="Valores">
+                                <span class="valor-linha">
+                                    <span class="valor-rotulo">Difal</span><span class="valor-num valor-num--principal">{{ nota.valor_difal_total|brl }}</span>
+                                </span>
+                                {% set fcp_info = fcp_separado_info.get((nota.uf_destino or '').upper()) if fcp_separado_info else None %}
+                                {% if (nota.valor_fcp_total or 0) > 0 or fcp_info %}
+                                <span class="valor-linha">
+                                    <span class="valor-rotulo">FCP</span><span class="valor-num">{{ nota.valor_fcp_total|brl }}</span>
+                                    {% if fcp_info %}
+                                    <a href="javascript:void(0);"
+                                       class="fcp-info-btn"
+                                       data-fcp-link="{{ fcp_info.link }}"
+                                       data-fcp-tipo="{{ fcp_info.tipo_receita }}"
+                                       data-fcp-codigo="{{ fcp_info.codigo_receita }}"
+                                       title="Emitir FCP na página própria da UF"
+                                       aria-label="Como emitir o FCP desta UF">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                                    </a>
+                                    {% endif %}
+                                </span>
+                                {% endif %}
+                                <span class="valor-linha">
+                                    <span class="valor-rotulo">Valor da Nota</span><span class="valor-num">{{ nota.valor_total|brl }}</span>
+                                </span>
+                            </td>
+                            <td class="cel-acoes" data-label="Ações">
+                                <div class="acoes-grupo">
+                                {% if multi and not multi.is_ancora %}
+                                {# Nota não-âncora de guia consolidada: sem ações —
+                                   imprime/paga pela nota âncora (evita duplicidade).
+                                   O número da âncora fica VISÍVEL (não só no title):
+                                   é a nota por onde se imprime e paga o grupo. #}
+                                <span class="texto-terciario"
+                                      title="Esta nota está incluída na guia consolidada #{{ multi.guia_id }} (tipoGnre=1). Imprima, baixe o XML e pague pela nota âncora {{ multi.numnota_ancora }}.">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-camadas"></use></svg> Consolidada na nota {{ multi.numnota_ancora }}
+                                </span>
+                                {% elif situacao == 'ABAIXO_MINIMO' %}
+                                {# Nota reservada: valor abaixo do mínimo da UF —
+                                   o fluxo automático acumula até agrupar (tipoGnre=1).
+                                   Botão Cancelar libera a reserva (a nota volta a
+                                   poder ser selecionada/integrada). #}
+                                {% if guia_nota %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-cancelar-guia btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        data-numnota="{{ nota.numnota }}"
+                                        title="Cancelar a reserva (ABAIXO_MINIMO) — a nota volta a ficar disponível para integração/agrupamento">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueado"></use></svg><span class="acao-texto">Cancelar reserva</span>
+                                </button>
+                                {% endif %}
+                                {% elif (situacao == 'SEM_GUIA' or situacao == 'CANCELADA') and nota.status == 'ATIVA' %}
+                                <form method="POST" action="{{ url_for('notas.integrar_nota_json', nota_id=nota.id) }}"
+                                      class="integrar-form"
+                                      data-nota-id="{{ nota.id }}"
+                                      data-numnota="{{ nota.numnota }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary btn-icone"
+                                            title="Integrar manualmente (aguarda ~30s)">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-agil"></use></svg><span class="acao-texto">Integrar</span>
+                                    </button>
+                                </form>
+                                {% elif situacao == 'ERRO' %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-icone"
+                                        title="Ver erro detalhado"
+                                        onclick="verErroNota({{ nota.id }})">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg><span class="acao-texto">Ver erro</span>
+                                </button>
+                                {% if guia_nota and guia_nota.recibo_lote %}
+                                <button type="button" class="btn btn-sm btn-outline-info btn-icone"
+                                        title="Reconsultar protocolo GNRE"
+                                        onclick="reconsultarGuia({{ guia_nota.id }}, {{ nota.id }})">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg><span class="acao-texto">Reconsultar</span>
+                                </button>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('notas.reenviar_nota_json', nota_id=nota.id) }}"
+                                      class="reenviar-form"
+                                      data-nota-id="{{ nota.id }}"
+                                      data-numnota="{{ nota.numnota }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning btn-icone"
+                                            title="Reenviar GNRE (nova tentativa de envio)">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-refazer"></use></svg><span class="acao-texto">Reenviar</span>
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-cancelar-guia btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        data-numnota="{{ nota.numnota }}"
+                                        title="Cancelar a guia para realizar nova integração">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueado"></use></svg><span class="acao-texto">Cancelar</span>
+                                </button>
+                                {% elif situacao == 'EM_PROCESSAMENTO' and guia_nota %}
+                                <button type="button" class="btn btn-sm btn-outline-info btn-icone"
+                                        title="Reconsultar protocolo GNRE (aguarda processamento)"
+                                        onclick="reconsultarGuia({{ guia_nota.id }}, {{ nota.id }})">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg><span class="acao-texto">Reconsultar</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-cancelar-guia btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        data-numnota="{{ nota.numnota }}"
+                                        title="Cancelar a guia para realizar nova integração">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueado"></use></svg><span class="acao-texto">Cancelar</span>
+                                </button>
+                                {# 18/08/2026: guias PAGAS ganham botão dedicado de
+                                   reimpressão (com aviso no tooltip) para evitar que
+                                   o ícone se perca entre as demais ações. #}
+                                {% elif situacao == 'PAGA' and guia_nota and guia_nota.codigo_barras %}
+                                <a href="{{ url_for('guias.mostrar_codigo_barras', guia_id=guia_nota.id, voltar=request.query_string.decode('utf-8')) }}"
+                                   class="btn btn-sm btn-outline-success btn-icone"
+                                   title="Reimprimir guia PAGA — a via impressa trará o carimbo 'PAGO'">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg><span class="acao-texto">Reimprimir</span>
+                                </a>
+                                {% elif imprimivel and guia_nota %}
+                                <a href="{{ url_for('guias.mostrar_codigo_barras', guia_id=guia_nota.id, voltar=request.query_string.decode('utf-8')) }}"
+                                   class="btn btn-sm btn-outline-secondary btn-icone"
+                                   title="Ver guia / Imprimir boleto">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg><span class="acao-texto">Imprimir</span>
+                                </a>
+                                {% if situacao in ('EMITIDA', 'PENDENTE') %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-cancelar-guia btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        data-numnota="{{ nota.numnota }}"
+                                        title="Cancelar a guia para realizar nova integração">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueado"></use></svg><span class="acao-texto">Cancelar</span>
+                                </button>
+                                {% endif %}
+                                {% endif %}
+                                {% if guia_xml and not (multi and not multi.is_ancora) %}
+                                <a href="{{ url_for('guias.baixar_xml', guia_id=guia_xml.id) }}"
+                                   class="btn btn-sm btn-outline-secondary btn-icone"
+                                   title="Baixar XML do lote GNRE">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo"></use></svg><span class="acao-texto">XML</span>
+                                </a>
+                                {% endif %}
+                                {% if guia_nota and lanc_ativos > 0 %}
+                                {# Estado, não ação: o lançamento no PCLANC já existe.
+                                   Fica no lugar onde o botão "Lançar" apareceria. #}
+                                <span class="badge badge-success pclanc-feito"
+                                      title="Lançamento no PCLANC realizado">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-concluido"></use></svg><span class="acao-texto">PCLANC</span>
+                                </span>
+                                {% endif %}
+                                {% if guia_nota and lanc_ativos == 0 and (imprimivel or lancavel) %}
+                                {# 17/08/2026: botão de lançamento direto (via sistema) —
+                                   substitui o modal SQL (copiar/colar DBeaver). A query
+                                   já foi validada; a escrita exige confirmação explícita. #}
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-pclanc-lancar btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        title="Lançar no PCLANC (via sistema)">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-avancar"></use></svg><span class="acao-texto">Lançar</span>
+                                </button>
+                                {% endif %}
+                                {% if guia_nota and nota.status == 'CANCELADA' and lanc_ativos > 0 %}
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-pclanc-excluir btn-icone"
+                                        data-guia-id="{{ guia_nota.id }}"
+                                        data-numnota="{{ nota.numnota }}"
+                                        title="Excluir lançamento do PCLANC (nota cancelada e não paga)">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-excluir"></use></svg><span class="acao-texto">Excluir PCLANC</span>
+                                </button>
+                                {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="lista-rodape">
+                <form method="GET" action="{{ url_for('notas.listar') }}" class="form-inline">
+                    {% for chave in ['data_inicio', 'data_fim', 'uf', 'filial', 'busca', 'status', 'status_gnre', 'ordenar_por', 'ordem'] %}
+                        {% set valor_filtro = request.args.get(chave) %}
+                        {% if valor_filtro %}
+                        <input type="hidden" name="{{ chave }}" value="{{ valor_filtro }}">
+                        {% endif %}
+                    {% endfor %}
+                    <label class="mr-2 small text-muted mb-0" for="per-page">Por página</label>
+                    <select name="per_page" id="per-page" class="form-control form-control-sm" onchange="this.form.submit()">
+                        {% for pp in [20, 50, 100, 200] %}
+                        <option value="{{ pp }}" {% if filtros.per_page == pp %}selected{% endif %}>{{ pp }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                <span class="lista-rodape__info">
+                    Página {{ notas.page }} de {{ notas.pages }} · {{ notas.total }} nota{{ '' if notas.total == 1 else 's' }}
+                </span>
+                <ul class="pagination mb-0">
+                    {% if notas.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ uri_filtros(page=notas.prev_num) }}" aria-label="Página anterior">« Anterior</a>
+                    </li>
+                    {% endif %}
+                    {% if notas.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ uri_filtros(page=notas.next_num) }}" aria-label="Próxima página">Próxima »</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% else %}
+            <div class="p-4 text-center">
+                <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-filtrar"></use></svg>
+                <p class="mb-2">Nenhuma nota fiscal encontrada com os filtros atuais.</p>
+                <a href="{{ url_for('notas.listar') }}" class="btn btn-sm btn-outline-primary">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-fechar"></use></svg> Limpar filtros
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal de erro GNRE -->
+<div class="modal fade" id="erroGNREModal" tabindex="-1" role="dialog" aria-labelledby="erroGNREModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="erroGNREModalLabel">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> Erro de Integração GNRE
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="erroGNREModalBody">
+                Carregando...
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Recibo / Protocolo GNRE -->
+<div class="modal fade" id="reciboGNREModal" tabindex="-1" role="dialog" aria-labelledby="reciboGNREModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="reciboGNREModalLabel">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-biometria"></use></svg> Recibo / Protocolo GNRE
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="reciboGNREModalBody">
+                Carregando...
+            </div>
+            <div class="modal-footer">
+                <span id="recibo-status-reconsulta" class="text-muted small mr-auto"></span>
+                <button type="button" class="btn btn-info" id="btn-reconsultar-modal" onclick="reconsultarModal()">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg> Reconsultar agora
+                </button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmação de agrupamento multi-documentos (tipoGnre=1) -->
+{% include "notas/_modal_agrupamento_ma.html" %}
+
+<!-- Toast de aviso GNRE (não-bloqueante) — 18/08/2026
+     Substitui o antigo overlay BLOQUEANTE de ~30s (que travava a tela). O
+     backend mantém o fluxo síncrono (aguarda ~30s + consulta o resultado),
+     mas o usuário recebe apenas um aviso no canto, sem tela travada. Se a UF
+     demorar mais de 30s e a guia ficar EM_PROCESSAMENTO, a página passa a se
+     atualizar sozinha (auto-refresh com contador no header). -->
+<div id="gnreToast" class="gnre-toast" role="status" aria-live="polite" hidden>
+    <div class="gnre-toast-card card">
+        <div class="card-body py-2 px-3 d-flex align-items-start">
+            <div class="gnre-toast-icon mr-2" id="gnreToastIcon">
+                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-subir"></use></svg>
+            </div>
+            <div class="flex-grow-1">
+                <div id="gnreToastTitle" class="font-weight-bold">Enviando ao portal GNRE...</div>
+                <div id="gnreToastMsg" class="small text-muted">Aguarde.</div>
+            </div>
+            <button type="button" class="close ml-2" id="btn-fechar-toast" aria-label="Fechar">&times;</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ============ Busca com debounce (filtra ao parar de digitar ~400ms) ============
+    var campoBusca = document.getElementById('campo-busca');
+    if (campoBusca) {
+        var debounceTimer = null;
+        campoBusca.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function () {
+                campoBusca.form.submit();
+            }, 400);
+        });
+    }
+
+    // ============ Atalhos de período (Hoje / Ontem / Esta semana) ============
+    document.querySelectorAll('.set-period').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var dias = btn.getAttribute('data-dias');
+            var hoje = new Date();
+            var inicio = null;
+            var fim = null;
+
+            function fmt(d) {
+                return d.getFullYear() + '-' +
+                       String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                       String(d.getDate()).padStart(2, '0');
+            }
+
+            if (dias === 'semana') {
+                var dia = hoje.getDay();
+                var diff = (dia === 0) ? 6 : dia - 1;
+                inicio = new Date(hoje);
+                inicio.setDate(hoje.getDate() - diff);
+                fim = hoje;
+            } else {
+                var diasInt = parseInt(dias, 10);
+                inicio = new Date(hoje);
+                inicio.setDate(hoje.getDate() - diasInt);
+                fim = inicio;
+            }
+
+            document.querySelector('input[name="data_inicio"]').value = fmt(inicio);
+            document.querySelector('input[name="data_fim"]').value = fmt(fim);
+            // Aplica o filtro imediatamente ao escolher o atalho
+            btn.form.submit();
+        });
+    });
+
+    // ============ Popover (i) do FCP — UFs com emissão separada (ex.: AL/FECOEP) ============
+    // Exibe ao lado do valor FCP, nas notas de UFs cadastradas em
+    // Config.FCP_SEPARADO_UF, o link da página própria de emissão + tipo e
+    // código da receita. Conteúdo montado com .text()/.attr() (sem HTML
+    // bruto a partir de atributos — evita XSS).
+    function montarConteudoFcpInfo(btn) {
+        var link = $(btn).attr('data-fcp-link') || '';
+        var tipo = $(btn).attr('data-fcp-tipo') || '';
+        var codigo = $(btn).attr('data-fcp-codigo') || '';
+
+        var $box = $('<div>').css('font-size', '0.8rem');
+        $box.append(
+            $('<p>').addClass('mb-1').html(
+                '<strong>Emissão do FCP fora da GNRE nacional</strong>'
+            )
+        );
+        if (tipo) {
+            $box.append(
+                $('<p>').addClass('mb-1 small').append(
+                    $('<strong>').text('Tipo da Receita: '),
+                    $('<span>').text(tipo)
+                )
+            );
+        }
+        if (codigo) {
+            $box.append(
+                $('<p>').addClass('mb-1 small').append(
+                    $('<strong>').text('Código da Receita: '),
+                    $('<code>').text(codigo)
+                )
+            );
+        }
+        if (link) {
+            $box.append(
+                $('<a>')
+                    .attr({href: link, target: '_blank', rel: 'noopener noreferrer'})
+                    .addClass('btn btn-sm btn-primary mt-1')
+                    .html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-abrir-externo"></use></svg> Acessar portal de emissão')
+            );
+        }
+        return $box;
+    }
+
+    // Inicializa o popover na PRIMEIRA interação (hover/focus) e deixa o
+    // próprio Bootstrap gerenciar a abertura/fechamento a partir daí.
+    $(document).on('mouseenter focus', '.fcp-info-btn', function () {
+        var $btn = $(this);
+        if (!$btn.data('bs.popover')) {
+            $btn.popover({
+                trigger: 'hover focus',
+                html: true,
+                placement: 'top',
+                container: 'body',
+                content: function () { return montarConteudoFcpInfo(this); }
+            });
+        }
+    });
+
+    // ============ Feedback imediato na linha ao iniciar integração ============
+    // 18/08/2026: ao clicar em "Integrar"/"Reenviar", a linha da nota é
+    // destacada e ganha um badge "Integrando..." (com spinner) + botões
+    // desabilitados, deixando claro que haverá reload da listagem ao final
+    // (carregando as badges de "Em processamento" vinda do backend).
+    // 04/11/2026: o badge SUBSTITUI as ações. Ele era prependado ao lado do
+    // grupo, mas a coluna de ações tem largura fixa (table-layout: fixed):
+    // o conteúdo extra estourava a célula e a PÁGINA INTEIRA ganhava rolagem
+    // horizontal — os botões "saíam do body". As ações estão desabilitadas
+    // nesse momento de qualquer forma, e o reload as traz de volta.
+    function marcarLinhaIntegrando(linha) {
+        if (!linha || linha.length === 0) return;
+        linha.find('button, .nota-checkbox').prop('disabled', true);
+        linha.addClass('table-info');
+        var $acao = linha.find('td[data-label="Ações"]');
+        if (!$acao.length) return;
+
+        $acao.find('.acoes-grupo').hide();
+        $acao.find('.aviso-integrando').remove();
+        $acao.append(
+            '<span class="badge badge-info aviso-integrando">' +
+            '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Integrando...</span>'
+        );
+    }
+
+    // ============ AJAX na integração manual (toast + feedback de linha) ============
+    document.querySelectorAll('form.integrar-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var numnota = form.getAttribute('data-numnota') || '?';
+            marcarLinhaIntegrando($(form).closest('tr'));
+            executarComEspera(
+                'Integrar nota ' + numnota,
+                form.getAttribute('action'),
+                'POST'
+            );
+        });
+    });
+
+    // ============ AJAX no reenvio de guia em erro (toast + feedback de linha) ============
+    document.querySelectorAll('form.reenviar-form').forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var numnota = form.getAttribute('data-numnota') || '?';
+            marcarLinhaIntegrando($(form).closest('tr'));
+            executarComEspera(
+                'Reenviar nota ' + numnota,
+                form.getAttribute('action'),
+                'POST'
+            );
+        });
+    });
+
+    // ============ Cancelar guia (permite nova integração da nota) ============
+    document.querySelectorAll('.btn-cancelar-guia').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var guiaId = btn.getAttribute('data-guia-id');
+            var numnota = btn.getAttribute('data-numnota') || '?';
+
+            if (!guiaId) return;
+
+            var confirmado = window.confirm(
+                'CANCELAR GUIA GNRE\n\n' +
+                'Deseja cancelar a guia da nota ' + numnota + '?\n\n' +
+                'A guia ficará com status CANCELADA e a nota ficará ' +
+                'disponível para uma nova integração.\n\n' +
+                'Se houver lançamento PCLANC NÃO PAGO, ele será EXCLUÍDO do Winthor.\n' +
+                'Lançamentos PAGOS impedem o cancelamento.\n\n' +
+                'Esta ação não pode ser desfeita.'
+            );
+            if (!confirmado) return;
+
+            var motivo = window.prompt(
+                'Motivo do cancelamento (opcional):\n' +
+                'Ex.: "Erro de comunicação com a UF"',
+                ''
+            );
+            if (motivo === null) return; // usuário clicou em Cancelar no prompt
+
+            btn.disabled = true;
+            var textoOriginal = btn.innerHTML;
+            btn.innerHTML = '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg>';
+
+            $.ajax({
+                url: '{{ url_for("guias.cancelar_guia", guia_id=0) }}'.replace('/0', '/' + guiaId),
+                type: 'POST',
+                contentType: 'application/json',
+                dataType: 'json',
+                data: JSON.stringify({motivo: motivo})
+            }).done(function (data) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                if (data.sucesso) {
+                    window.alert(data.mensagem || 'Guia cancelada com sucesso.');
+                    setTimeout(function () { location.reload(); }, 1000);
+                } else {
+                    window.alert(data.erro || 'Falha ao cancelar a guia.');
+                }
+            }).fail(function (xhr) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido ao cancelar a guia.'};
+                window.alert(d.erro || 'Erro desconhecido ao cancelar a guia.');
+            });
+        });
+    });
+
+    // ============ Lançar no PCLANC (via sistema) — botão individual ============
+    // 17/08/2026: substitui o antigo modal SQL (copiar/colar DBeaver). O
+    // usuário clica em "Lançar" e o sistema executa INSERT no PCLANC com
+    // confirmação explícita (regra de segurança mantida).
+    document.querySelectorAll('.btn-pclanc-lancar').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var guiaId = btn.getAttribute('data-guia-id');
+
+            if (!guiaId) return;
+
+            var confirmado = window.confirm(
+                'LANÇAR NO PCLANC (VIA SISTEMA)\n\n' +
+                'Esta ação executa INSERT no Oracle (PCLANC) para a guia #' + guiaId + '.\n\n' +
+                'O sistema irá:\n' +
+                '- Consultar e reservar o próximo RECNUM (PCCONSUM);\n' +
+                '- Inserir o lançamento de DIFAL no PCLANC;\n' +
+                '- Gravar o lançamento no controle local (SQLite).\n\n' +
+                'Confirma o lançamento?'
+            );
+            if (!confirmado) return;
+
+            btn.disabled = true;
+            var textoOriginal = btn.innerHTML;
+            btn.innerHTML = '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Lançando...';
+
+            $.ajax({
+                url: '{{ url_for("guias.guia_pclanc_lancar", guia_id=0) }}'.replace('/0', '/' + guiaId),
+                type: 'POST',
+                dataType: 'json'
+            }).done(function (data) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                if (data.sucesso) {
+                    window.alert(data.mensagem || 'Lançamento realizado com sucesso.');
+                    setTimeout(function () { location.reload(); }, 1200);
+                } else {
+                    window.alert(data.erro || 'Falha ao lançar no PCLANC.');
+                }
+            }).fail(function (xhr) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido ao lançar no PCLANC.'};
+                window.alert(d.erro || 'Erro desconhecido ao lançar no PCLANC.');
+            });
+        });
+    });
+
+    // ============ Excluir lançamento PCLANC (nota cancelada e não paga) ============
+    // 17/08/2026: botão avulso para notas CANCELADAS com lançamento PCLANC
+    // realizado. A exclusão automática já é feita pelo ``reconciliar_pclanc()``
+    // na integração manual/automática; este botão cobre casos avulsos, SEMPRE
+    // com confirmação explícita do usuário (a IA nunca escreve por conta própria).
+    document.querySelectorAll('.btn-pclanc-excluir').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var guiaId = btn.getAttribute('data-guia-id');
+            var numnota = btn.getAttribute('data-numnota') || '?';
+
+            if (!guiaId) return;
+
+            var confirmado = window.confirm(
+                'EXCLUIR LANÇAMENTO DO PCLANC\n\n' +
+                'Esta ação executa DELETE no Oracle (PCLANC) para a nota ' + numnota + '.\n\n' +
+                'REGRAS:\n' +
+                '- Só ocorre se a nota estiver CANCELADA no Winthor;\n' +
+                '- Só ocorre se DTPAG estiver vazio (lançamento NÃO pago);\n' +
+                '- Se houver mais de uma linha no PCLANC, NÃO exclui (exclua no ERP).\n\n' +
+                'Confirma a exclusão?'
+            );
+            if (!confirmado) return;
+
+            btn.disabled = true;
+            var textoOriginal = btn.innerHTML;
+            btn.innerHTML = '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg>';
+
+            $.ajax({
+                url: '{{ url_for("guias.guia_pclanc_excluir", guia_id=0) }}'.replace('/0', '/' + guiaId),
+                type: 'POST',
+                dataType: 'json'
+            }).done(function (data) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                window.alert(data.mensagem || 'Operação concluída.');
+                if (data.sucesso) {
+                    setTimeout(function () { location.reload(); }, 1200);
+                }
+            }).fail(function (xhr) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido ao excluir lançamento PCLANC.'};
+                window.alert(d.erro || 'Erro desconhecido ao excluir lançamento PCLANC.');
+            });
+        });
+    });
+
+    // ============ Toast de aviso GNRE (não-bloqueante) + auto-refresh ============
+    // 18/08/2026: substitui o overlay BLOQUEANTE de ~30s que travava a tela.
+    // O backend mantém o fluxo síncrono (aguarda ~30s + consulta o resultado),
+    // mas o usuário vê apenas um toast no canto. Se a UF demorar mais de 30s e
+    // a guia ficar EM_PROCESSAMENTO, a página passa a se atualizar sozinha com
+    // contador visível (auto-refresh), sem bloquear o navegador.
+    var toastTimer = null;
+
+    function mostrarToast(titulo, mensagem, tipo, icone, autoFecharMs) {
+        var $toast = $('#gnreToast');
+        var cores = {
+            info:    {bg: '#d1ecf1', cor: '#0c5460',  borda: '#17a2b8'},
+            success: {bg: '#d4edda', cor: '#155724',  borda: '#28a745'},
+            danger:  {bg: '#f8d7da', cor: '#721c24',  borda: '#dc3545'},
+            warning: {bg: '#fff3cd', cor: '#856404',  borda: '#ffc107'}
+        };
+        var c = cores[tipo] || cores.info;
+        $('#gnreToastTitle').text(titulo || 'Integração GNRE').css('color', c.cor);
+        $('#gnreToastMsg').html(mensagem || '').css('color', c.cor);
+        $('#gnreToastIcon').html('<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-' + (icone || 'info') + '"></use></svg>')
+            .css({background: c.borda, color: '#fff'});
+        $toast.find('.gnre-toast-card').css({borderLeft: '4px solid ' + c.borda});
+        $toast.stop(true, true).fadeIn(200);
+
+        if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+        if (autoFecharMs && autoFecharMs > 0) {
+            toastTimer = setTimeout(function () { $toast.fadeOut(300); }, autoFecharMs);
+        }
+    }
+
+    // Trata o retorno final de uma integração (toast com o resultado + reload).
+    // Extraído do executarComEspera para reuso no fluxo dry-run do agrupamento
+    // multi-documentos (tipoGnre=1).
+    function tratarResultadoIntegracao(titulo, data) {
+        var temProcessando = (data.status === 'EM_PROCESSAMENTO') ||
+                             (typeof data.processando === 'number' && data.processando > 0);
+        // Reserva ABAIXO_MINIMO não é erro: a nota fica aguardando acúmulo
+        // para virar guia consolidada (tipoGnre=1). Antes o toast saía
+        // vermelho, como se a integração tivesse falhado.
+        var reservadaAbaixoMinimo = (data.status === 'ABAIXO_MINIMO');
+
+        // No lote agrupado, guias que ficam AGUARDANDO processamento
+        // (situação 4) voltam com sucesso=false e "erros" cujo texto
+        // indica "aguardando processamento" — NÃO é erro definitivo.
+        var aguardandoNoLote = false;
+        if (data.erros && data.erros.length) {
+            aguardandoNoLote = data.erros.some(function (e) {
+                var t = (e && e.erro ? e.erro : '').toLowerCase();
+                return t.indexOf('aguardando processamento') > -1 ||
+                       t.indexOf('em_processamento') > -1 ||
+                       t.indexOf('lote recebido com sucesso') > -1 ||
+                       t.indexOf('abaixo do mínimo') > -1; // reservada p/ acúmulo
+            });
+        }
+
+        var texto = data.mensagem || data.erro ||
+                    (data.sucesso ? 'Operação concluída com sucesso.' : 'Falha na operação.');
+        if (data.recibo) {
+            texto += ' <span class="badge badge-info">Protocolo: ' + data.recibo + '</span>';
+        }
+
+        if (data.sucesso && !temProcessando && !aguardandoNoLote) {
+            // Emitida na hora (ex.: UF sem GNRE / resposta imediata)
+            mostrarToast(titulo, texto, 'success', 'sucesso', 6000);
+        } else if (temProcessando || aguardandoNoLote) {
+            // Guias aguardando processamento no portal (caso comum
+            // quando a UF demora mais que 30s). O auto-refresh da
+            // página resolve o resultado sozinho.
+            texto += '<br><small><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg> ' +
+                     'A página atualiza automaticamente a cada ciclo de reconsulta.</small>';
+            mostrarToast(titulo, texto, 'info', 'prazo', 12000);
+        } else if (reservadaAbaixoMinimo) {
+            // Nota reservada (abaixo do mínimo da UF): aguarda acúmulo —
+            // aviso amarelo, não erro.
+            mostrarToast(titulo, texto, 'warning', 'prazo', 12000);
+        } else {
+            // Erro definitivo (rejeição na recepção, guard, etc.)
+            mostrarToast(titulo, texto, 'danger', 'alerta', 0);
+        }
+
+        // Recarrega a listagem para refletir o novo status/recibo
+        // (e ativar o auto-refresh se houver guia EM_PROCESSAMENTO).
+        setTimeout(function () { location.reload(); }, 1500);
+    }
+
+    function executarComEspera(titulo, url, metodo, dadosBody) {
+        // Aviso não-bloqueante: a requisição ao portal pode levar ~30s ou mais
+        // (o backend aguarda o tempo mínimo recomendado pelo Manual antes de
+        // consultar o resultado). O toast fica visível no canto com ícone
+        // animado e é fechado pelo usuário ou ao chegar o retorno.
+        mostrarToast(
+            titulo || 'Integração GNRE',
+            'Aguardando retorno do portal GNRE (pelo menos 30s)...',
+            'info',
+            'subir',
+            0 // não auto-fecha enquanto aguarda o retorno
+        );
+
+        var ajaxConf = {url: url, type: metodo, dataType: 'json'};
+        if (dadosBody) {
+            ajaxConf.contentType = 'application/json';
+            ajaxConf.data = dadosBody;
+        }
+        $.ajax(ajaxConf).done(function (data) {
+                tratarResultadoIntegracao(titulo, data);
+            })
+            .fail(function (xhr) {
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido ao processar a solicitação.'};
+                mostrarToast(titulo, d.erro || 'Erro desconhecido.', 'danger', 'cancelar', 0);
+                // Garante que a listagem seja recarregada mesmo em falha de
+                // rede/HTTP — reflete o estado real (e as badges de
+                // "Em processamento" se a guia tiver sido criada no portal).
+                setTimeout(function () { location.reload(); }, 2000);
+            });
+    }
+
+    // ============ Auto-refresh da listagem (guias EM_PROCESSAMENTO) ============
+    // Enquanto houver guia "Em processamento" na listagem, a página recarrega
+    // sozinha a cada ciclo de reconsulta (intervalo parametrizado no backend),
+    // com um contador visível no header. Quando não houver mais, para.
+    var autoRefresh = {
+        timer: null,
+        restante: 0,
+        intervalo: 30 // fallback; o valor real vem de /integracao/status-reconsulta
+    };
+
+    function iniciarAutoRefresh() {
+        var $badge = $('#gnre-autorefresh-badge');
+        if ($badge.length === 0) return; // sem guia em processamento → não ativa
+
+        // Busca o intervalo parametrizado da reconsulta (não hardcoded)
+        $.getJSON('{{ url_for("integracao.status_reconsulta") }}', function (data) {
+            if (data && data.intervalo_segundos) {
+                autoRefresh.intervalo = Math.max(5, parseInt(data.intervalo_segundos, 10) || 30);
+            }
+            autoRefresh.restante = autoRefresh.intervalo;
+            tickAutoRefresh();
+        }).fail(function () {
+            autoRefresh.restante = autoRefresh.intervalo;
+            tickAutoRefresh();
+        });
+    }
+
+    function tickAutoRefresh() {
+        if (autoRefresh.timer) { clearInterval(autoRefresh.timer); autoRefresh.timer = null; }
+        atualizarBadgeAutoRefresh();
+        autoRefresh.timer = setInterval(function () {
+            autoRefresh.restante -= 1;
+            if (autoRefresh.restante <= 0) {
+                clearInterval(autoRefresh.timer);
+                autoRefresh.timer = null;
+                $('#gnre-autorefresh-texto').html(
+                    '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg> Atualizando...'
+                );
+                location.reload();
+                return;
+            }
+            atualizarBadgeAutoRefresh();
+        }, 1000);
+    }
+
+    function atualizarBadgeAutoRefresh() {
+        $('#gnre-autorefresh-texto').html(
+            '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg> Atualizando em ' + autoRefresh.restante + 's...'
+        );
+    }
+
+    // Ativa o auto-refresh somente se houver guia "Em processamento" na página
+    if (document.getElementById('gnre-autorefresh-badge')) {
+        iniciarAutoRefresh();
+    }
+
+    // ============ Modal de Recibo / Protocolo GNRE ============
+    var guiaModalAtual = null;
+    var statusReconsultaCache = null;
+
+    // Carrega a configuração da reconsulta (para o rodapé do modal)
+    function carregarStatusReconsulta() {
+        if (statusReconsultaCache) return;
+        $.getJSON('{{ url_for("integracao.status_reconsulta") }}', function (data) {
+            statusReconsultaCache = data;
+            $('#recibo-status-reconsulta').html(gerarTextoStatusReconsulta(data));
+        }).fail(function () {
+            statusReconsultaCache = {automatica: null};
+        });
+    }
+
+    function gerarTextoStatusReconsulta(data) {
+        if (!data || data.automatica === null) {
+            return '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg> Reconsulta configurada no painel /integracao.';
+        }
+        if (data.automatica) {
+            return '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-automacao"></use></svg> Reconsulta AUTOMÁTICA ativa (a cada ' +
+                data.intervalo_segundos + 's, teto ' + data.max_tentativas + ' por guia)';
+        }
+        return '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Reconsulta MANUAL (botão "Reconsultar")';
+    }
+
+    window.abrirModalRecibo = function (guiaId) {
+        guiaModalAtual = guiaId;
+        $('#reciboGNREModal').modal('show');
+        $('#reciboGNREModalBody').html(
+            '<div class="text-center"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Carregando dados do protocolo...</div>'
+        );
+        carregarStatusReconsulta();
+
+        $.getJSON('{{ url_for("guias.detalhes_recibo", guia_id=0) }}'.replace('/0', '/' + guiaId), function (data) {
+            $('#reciboGNREModalBody').html(montarHtmlRecibo(data));
+        }).fail(function (xhr) {
+            $('#reciboGNREModalBody').html(
+                '<div class="alert alert-danger mb-0">Erro ao carregar dados do protocolo: ' +
+                ((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'erro desconhecido') +
+                '</div>'
+            );
+        });
+    };
+
+    function montarHtmlRecibo(d) {
+        var html = '';
+        var ambProd = d.ambiente_integracao === 'producao';
+
+        // Cabeçalho da nota + ambiente
+        html += '<p><strong>Nota:</strong> ' + (d.numnota || '-') +
+            ' | <strong>Filial:</strong> ' + (d.filial || '-') +
+            ' | <strong>UF:</strong> ' + (d.uf || '-') +
+            ' | <strong>Status:</strong> <span class="badge badge-info">' + (d.status || '-') + '</span>' +
+            ' | <strong>Ambiente:</strong> <span class="badge ' + (ambProd ? 'badge-primary' : 'badge-warning') + '">' +
+            (ambProd ? 'Produção' : 'Homologação') + '</span></p>';
+
+        if (!d.recibo_lote) {
+            html += '<div class="alert alert-warning mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> ' +
+                'Esta guia ainda não possui protocolo (recibo). O protocolo é gerado quando o lote é aceito pelo portal.</div>';
+            return html;
+        }
+
+        // Informações do Lote (espelha o portal)
+        html += '<div class="card mb-3"><div class="card-header py-2 bg-dark text-white">' +
+            '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-biometria"></use></svg> Informações do Lote</strong></div><div class="card-body small">';
+        html += '<table class="table table-sm mb-0">';
+        html += '<tr><th class="u-w-220">Número do Protocolo</th><td><code>' + d.recibo_lote + '</code></td></tr>';
+        if (d.data_hora_recibo) {
+            html += '<tr><th>Data/Hora Recepção</th><td>' + d.data_hora_recibo + '</td></tr>';
+        }
+        if (d.tempo_estimado_proc) {
+            html += '<tr><th>Tempo Estimado</th><td>' + d.tempo_estimado_proc + ' ms</td></tr>';
+        }
+        html += '<tr><th>Situação do Lote</th><td>' +
+            '<span class="badge badge-' + (d.situacao_lote_codigo === '402' ? 'success' : 'warning') + '">' +
+            (d.situacao_lote_codigo || '—') + '</span> ' +
+            (d.situacao_lote_descricao || 'Aguardando processamento') + '</td></tr>';
+        if (d.ultima_consulta) {
+            html += '<tr><th>Última Consulta</th><td>' + d.ultima_consulta + '</td></tr>';
+        }
+        html += '<tr><th>Tentativas (envios e reconsultas)</th><td><span class="badge badge-secondary">' +
+            (d.tentativas_envio || 0) + '</span></td></tr>';
+        html += '</table></div></div>';
+
+        // Detalhes do resultado (espelha o portal: guias processadas/com erro)
+        var resultado = d.resultado_processamento;
+        if (resultado && resultado.guias && resultado.guias.length) {
+            html += '<div class="card mb-3"><div class="card-header py-2 bg-info text-white">' +
+                '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-lista"></use></svg> Guias do Lote (' + resultado.guias.length + ')</strong></div>' +
+                '<div class="card-body p-0"><div class="table-responsive"><table class="table table-sm mb-0">';
+            html += '<thead><tr><th>#</th><th>Receita</th><th>UF</th><th>Valor GNRE</th><th>Situação</th><th>Motivos</th></tr></thead><tbody>';
+
+            var totalProcessadas = 0;
+            var totalErros = 0;
+            var totalAguardando = 0;
+
+            resultado.guias.forEach(function (g, idx) {
+                var sit = g.situacao_guia;
+                var desc = '';
+                var badge = 'secondary';
+                if (sit === '0') { desc = 'Processada com sucesso'; badge = 'success'; totalProcessadas++; }
+                else if (sit === '1') { desc = 'Invalidada pelo Portal'; badge = 'danger'; totalErros++; }
+                else if (sit === '2') { desc = 'Invalidada pela UF'; badge = 'danger'; totalErros++; }
+                else if (sit === '3') { desc = 'Erro de comunicação'; badge = 'warning'; totalErros++; }
+                else if (sit === '4') { desc = 'Aguardando processamento'; badge = 'info'; totalAguardando++; }
+                else { desc = sit || '—'; }
+
+                var motivos = (g.motivos || []).map(function (m) {
+                    return '<code>' + (m.codigo || '') + '</code> ' +
+                        (m.campo ? '<small>(' + m.campo + ')</small> ' : '') +
+                        (m.descricao || '');
+                }).join('<br>') || '—';
+
+                html += '<tr>';
+                html += '<td>' + (idx + 1) + '</td>';
+                html += '<td>' + (g.receita || d.codigo_receita || '—') + '</td>';
+                html += '<td>' + (g.uf || d.uf || '—') + '</td>';
+                html += '<td>R$ ' + (g.valor ? g.valor : (d.valor_total !== undefined ? Number(d.valor_total).toFixed(2) : '—')) + '</td>';
+                html += '<td><span class="badge badge-' + badge + '">' + desc + '</span></td>';
+                html += '<td class="small u-minw-200">' + motivos + '</td>';
+                html += '</tr>';
+            });
+
+            html += '</tbody></table></div></div>';
+            html += '<div class="card-footer small text-muted">' +
+                '<span class="text-success">' + totalProcessadas + ' processada(s)</span> · ' +
+                '<span class="text-danger">' + totalErros + ' com erro(s)</span> · ' +
+                '<span class="text-info">' + totalAguardando + ' aguardando</span>' +
+                '</div></div>';
+        }
+
+        // Mensagem de erro persistida (se houver)
+        if (d.mensagem_erro) {
+            html += '<div class="alert alert-warning mb-0"><strong>Tentativa anterior:</strong><pre class="mb-0 mt-1 small u-pre">' +
+                $('<div>').text(d.mensagem_erro).html() + '</pre></div>';
+        }
+
+        // Rejeição DEFINITIVA da UF (ex.: motivo 326 — receita exige mínimo de
+        // documentos de origem via webservice): o caminho é gerar a GNRE
+        // Simples no Portal e registrar o arquivo (02/12/2026, NF 4029/PE).
+        if (d.exige_emissao_manual && !d.codigo_barras) {
+            html += '<div class="alert alert-warning mb-0 mt-3">' +
+                '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> ' +
+                'Esta receita não é emitida pelo webservice</strong>' +
+                '<p class="mb-0 mt-1 small">A UF recusou a emissão automática por regra da receita ' +
+                '(mínimo de documentos de origem). Gere a <strong>GNRE SIMPLES no Portal GNRE</strong> ' +
+                'e registre o PDF/TXT abaixo: o sistema confere valor, UF, chave da NF-e, nº de controle ' +
+                'e código de barras antes de gravar — a guia vira EMITIDA e segue o fluxo normal ' +
+                '(pagamento e lançamento no PCLANC).</p>' +
+                '</div>';
+        }
+
+        // Guia SEM código de barras: permite registrar a guia emitida fora do
+        // webservice (PDF do portal ou TXT do lote) — 07/11/2026, NF 3424/RR.
+        if (!d.codigo_barras) {
+            html += '<div class="card mb-0 mt-3 border-success">' +
+                '<div class="card-header py-2 bg-success text-white">' +
+                '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-importar"></use></svg> Registrar guia emitida no portal</strong></div>' +
+                '<div class="card-body small">' +
+                '<p class="mb-2">Use quando a guia foi emitida <strong>fora do webservice</strong> ' +
+                '(site do GNRE). Envie o <strong>PDF</strong> da guia ou o <strong>TXT</strong> do lote: ' +
+                'o sistema lê o código de barras e confere valor, UF, chave da NF-e e nº de controle ' +
+                'antes de gravar.</p>' +
+                '<input type="file" id="arquivo-importar-guia" class="form-control-file mb-2" ' +
+                'accept=".pdf,.txt,application/pdf,text/plain">' +
+                '<button type="button" class="btn btn-sm btn-success" onclick="importarGuiaModal()">' +
+                '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-subir"></use></svg> Importar guia</button>' +
+                '<div id="importar-guia-resultado" class="mt-2"></div>' +
+                '</div></div>';
+        }
+
+        return html;
+    }
+
+    // Importa o PDF/TXT da guia emitida no portal (plano B do webservice).
+    window.importarGuiaModal = function () {
+        var campo = document.getElementById('arquivo-importar-guia');
+        var destino = document.getElementById('importar-guia-resultado');
+        if (!destino) return;
+        if (!campo || !campo.files || !campo.files.length) {
+            destino.innerHTML = '<div class="alert alert-warning mb-0">' +
+                'Selecione o arquivo PDF ou TXT da guia.</div>';
+            return;
+        }
+        if (!guiaModalAtual) return;
+
+        var dados = new FormData();
+        dados.append('arquivo', campo.files[0]);
+        var token = document.querySelector('input[name="csrf_token"]');
+        destino.innerHTML = '<div class="text-muted"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> ' +
+            'Lendo o arquivo e conferindo com a guia...</div>';
+
+        $.ajax({
+            url: '{{ url_for("guias.importar_guia", guia_id=0) }}'.replace('/0', '/' + guiaModalAtual),
+            type: 'POST',
+            data: dados,
+            processData: false,
+            contentType: false,
+            headers: token ? {'X-CSRFToken': token.value} : {},
+            dataType: 'json',
+            success: function (data) {
+                if (data.sucesso) {
+                    var detalhe = (data.dados && data.dados.codigo_barras) || '';
+                    destino.innerHTML = '<div class="alert alert-success mb-0">' +
+                        '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg> ' + data.mensagem +
+                        (detalhe ? '<br><small>Código de barras: <code>' + detalhe + '</code></small>' : '') +
+                        '<br><small>Atualizando a lista...</small></div>';
+                    setTimeout(function () { window.location.reload(); }, 2500);
+                    return;
+                }
+                destino.innerHTML = '<div class="alert alert-danger mb-0">' +
+                    '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-cancelar"></use></svg> ' + (data.erro || 'Falha ao importar.') + '</div>';
+            },
+            error: function (xhr) {
+                var msg = (xhr.responseJSON && (xhr.responseJSON.erro || xhr.responseJSON.error)) ||
+                    'Falha ao importar a guia.';
+                destino.innerHTML = '<div class="alert alert-danger mb-0">' +
+                    '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-cancelar"></use></svg> ' + msg + '</div>';
+            }
+        });
+    };
+
+    // Mesma importação, a partir do modal "Ver erro" (plano B do webservice).
+    window.importarGuiaErro = function (guiaId) {
+        var campo = document.getElementById('arquivo-erro-' + guiaId);
+        var destino = document.getElementById('importar-erro-resultado-' + guiaId);
+        if (!destino) return;
+        if (!campo || !campo.files || !campo.files.length) {
+            destino.innerHTML = '<div class="alert alert-warning mb-0 py-1">' +
+                'Selecione o PDF ou o TXT da guia.</div>';
+            return;
+        }
+        var dados = new FormData();
+        dados.append('arquivo', campo.files[0]);
+        var token = document.querySelector('input[name="csrf_token"]');
+        destino.innerHTML = '<div class="text-muted"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> ' +
+            'Lendo o arquivo e conferindo com a guia...</div>';
+
+        $.ajax({
+            url: '{{ url_for("guias.importar_guia", guia_id=0) }}'.replace('/0', '/' + guiaId),
+            type: 'POST',
+            data: dados,
+            processData: false,
+            contentType: false,
+            headers: token ? {'X-CSRFToken': token.value} : {},
+            dataType: 'json',
+            success: function (data) {
+                if (data.sucesso) {
+                    var detalhe = (data.dados && data.dados.codigo_barras) || '';
+                    destino.innerHTML = '<div class="alert alert-success mb-0 py-1">' +
+                        '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg> ' + data.mensagem +
+                        (detalhe ? '<br><small>Código de barras: <code>' + detalhe + '</code></small>' : '') +
+                        '<br><small>Atualizando a lista...</small></div>';
+                    setTimeout(function () { window.location.reload(); }, 2200);
+                    return;
+                }
+                destino.innerHTML = '<div class="alert alert-danger mb-0 py-1">' +
+                    '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-cancelar"></use></svg> ' + (data.erro || 'Falha ao importar.') + '</div>';
+            },
+            error: function (xhr) {
+                var msg = (xhr.responseJSON && (xhr.responseJSON.erro || xhr.responseJSON.error)) ||
+                    'Falha ao importar a guia.';
+                destino.innerHTML = '<div class="alert alert-danger mb-0 py-1">' +
+                    '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-cancelar"></use></svg> ' + msg + '</div>';
+            }
+        });
+    };
+
+    window.reconsultarGuia = function (guiaId, notaId) {
+        $('#btn-reconsultar-modal').prop('disabled', true);
+        $('#reciboGNREModal').modal('show');
+        $('#reciboGNREModalBody').html(
+            '<div class="text-center"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Reconsultando protocolo no portal GNRE...</div>'
+        );
+        executarReconsulta(guiaId, notaId);
+    };
+
+    window.reconsultarModal = function () {
+        if (!guiaModalAtual) return;
+        $('#btn-reconsultar-modal').prop('disabled', true);
+        $('#reciboGNREModalBody').html(
+            '<div class="text-center"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Reconsultando protocolo no portal GNRE...</div>'
+        );
+        // notaId desconhecido no modal — recarrega o modal com o guia atual
+        executarReconsulta(guiaModalAtual, null);
+    };
+
+    function executarReconsulta(guiaId, notaId) {
+        $.ajax({
+            url: '{{ url_for("guias.reconsultar_recibo", guia_id=0) }}'.replace('/0', '/' + guiaId),
+            type: 'POST',
+            dataType: 'json',
+            success: function (data) {
+                $('#btn-reconsultar-modal').prop('disabled', false);
+                if (data.sucesso) {
+                    $('#reciboGNREModalBody').html(
+                        '<div class="alert alert-success"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg> ' +
+                        (data.mensagem || 'Protocolo reconsultado com sucesso!') +
+                        (!data.recibo ? '' : '<br><strong>Protocolo:</strong> <code>' + data.recibo + '</code>') +
+                        '</div>'
+                    );
+                } else if (data.skipped) {
+                    $('#reciboGNREModalBody').html(
+                        '<div class="alert alert-warning"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-relogio"></use></svg> ' +
+                        (data.erro || 'Reconsulta recente demais.') + '</div>'
+                    );
+                } else {
+                    var msg = data.mensagem || data.erro || 'Falha na reconsulta.';
+                    $('#reciboGNREModalBody').html(
+                        '<div class="alert alert-' + (data.status === 'EM_PROCESSAMENTO' ? 'info' : 'danger') + '">' +
+                        '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-' + (data.status === 'EM_PROCESSAMENTO' ? 'prazo' : 'alerta') + '"></use></svg> ' +
+                        $('<div>').text(msg).html() + '</div>'
+                    );
+                }
+                // Recarrega os dados completos no modal após a reconsulta
+                abrirModalRecibo(guiaId);
+                // Recarrega a listagem (status pode ter mudado)
+                setTimeout(function () { location.reload(); }, 2000);
+            },
+            error: function (xhr) {
+                $('#btn-reconsultar-modal').prop('disabled', false);
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido.'};
+                $('#reciboGNREModalBody').html(
+                    '<div class="alert alert-danger"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-cancelar"></use></svg> ' +
+                    $('<div>').text(d.erro || 'Erro desconhecido.').html() + '</div>'
+                );
+            }
+        });
+    }
+
+    // Carrega o status da reconsulta ao abrir o modal
+    $('#reciboGNREModal').on('show.bs.modal', carregarStatusReconsulta);
+
+    // ============ Seleção em lote (checkbox único: integração + impressão) ============
+    function atualizarContagemSelecionadas() {
+        var checkboxes = document.querySelectorAll('.nota-checkbox:not(:disabled)');
+
+        // Contagem por categoria usando data-integravel / data-imprimivel / data-lancavel
+        var selIntegrar = document.querySelectorAll('.nota-checkbox:checked[data-integravel]');
+        var selImprimir = document.querySelectorAll('.nota-checkbox:checked[data-imprimivel]');
+        var selLancavel = document.querySelectorAll('.nota-checkbox:checked[data-lancavel]');
+
+        document.getElementById('count-selecionadas').textContent = selIntegrar.length;
+        document.getElementById('count-print-selecionadas').textContent = selImprimir.length;
+
+        // Contador do botão de lote PCLANC: mesmas categorias que o habilita
+        // (guia EMITIDA para imprimir + SEM_GNRE de SP/ES para lançar).
+        var countLancar = document.getElementById('count-lancavel');
+        if (countLancar) countLancar.textContent = selImprimir.length + selLancavel.length;
+
+        // Destaque da linha selecionada: só CSS, mas sem a classe o usuário não
+        // vê qual linha está marcada quando a lista tem 50 registros.
+        document.querySelectorAll('.nota-checkbox').forEach(function (cb) {
+            var linha = cb.closest('tr');
+            if (linha) linha.classList.toggle('linha-selecionada', cb.checked);
+        });
+
+        var btnIntegrar = document.getElementById('btn-integrar-selecionadas');
+        if (btnIntegrar) btnIntegrar.disabled = selIntegrar.length === 0;
+
+        var btnImprimir = document.getElementById('btn-imprimir-guias');
+        if (btnImprimir) btnImprimir.disabled = selImprimir.length === 0;
+
+        // Botão "Lançar Guias no Winthor" habilita com guias EMITIDA (imprimivel)
+        // OU SEM_GNRE (lancavel — SP/ES), ambas sem lançamento prévio.
+        var btnLancarLote = document.getElementById('btn-lancar-pclanc-lote');
+        if (btnLancarLote) btnLancarLote.disabled = (selImprimir.length + selLancavel.length) === 0;
+
+        var todas = document.getElementById('check-todas');
+        if (todas) {
+            todas.checked = checkboxes.length > 0 &&
+                document.querySelectorAll('.nota-checkbox:checked').length === checkboxes.length;
+        }
+    }
+
+    var checkTodas = document.getElementById('check-todas');
+    if (checkTodas) {
+        checkTodas.addEventListener('change', function () {
+            var checked = checkTodas.checked;
+            document.querySelectorAll('.nota-checkbox:not(:disabled)').forEach(function (cb) {
+                cb.checked = checked;
+            });
+            atualizarContagemSelecionadas();
+        });
+    }
+
+    document.querySelectorAll('.nota-checkbox').forEach(function (cb) {
+        cb.addEventListener('change', atualizarContagemSelecionadas);
+    });
+
+    // ============ Atalhos de seleção ============
+    var btnMarcarImprimir = document.getElementById('btn-marcar-imprimir');
+    if (btnMarcarImprimir) {
+        btnMarcarImprimir.addEventListener('click', function () {
+            document.querySelectorAll('.nota-checkbox[data-imprimivel]').forEach(function (cb) {
+                cb.checked = true;
+            });
+            atualizarContagemSelecionadas();
+        });
+    }
+
+    var btnMarcarIntegrar = document.getElementById('btn-marcar-integrar');
+    if (btnMarcarIntegrar) {
+        btnMarcarIntegrar.addEventListener('click', function () {
+            document.querySelectorAll('.nota-checkbox[data-integravel]').forEach(function (cb) {
+                cb.checked = true;
+            });
+            atualizarContagemSelecionadas();
+        });
+    }
+
+    var btnLimparSelecao = document.getElementById('btn-limpar-selecao');
+    if (btnLimparSelecao) {
+        btnLimparSelecao.addEventListener('click', function () {
+            document.querySelectorAll('.nota-checkbox').forEach(function (cb) {
+                cb.checked = false;
+            });
+            atualizarContagemSelecionadas();
+        });
+    }
+
+    // ============ Botão Integrar selecionadas ============
+    // Fluxo com agrupamento multi-documentos (UFs com valor mínimo):
+    // 1º chamada em DRY RUN (/notas/integrar-lote) — se houver notas abaixo do
+    //    mínimo, o backend responde rápido com precisa_agrupamento_ma=true e o
+    //    modal de confirmação é aberto. Sem agrupamento, o dry run já executa a
+    //    emissão normal dos lotes agrupados (~30s por lote, toast no canto).
+    // 2º confirmação (/notas/integrar-lote-confirmado) — agrupa as notas em
+    //    guia consolidada (tipoGnre=1) e emite.
+    var btnIntegrar = document.getElementById('btn-integrar-selecionadas');
+    if (btnIntegrar) {
+        btnIntegrar.addEventListener('click', function () {
+            var selecionadas = Array.from(
+                document.querySelectorAll('.nota-checkbox:checked[data-integravel]')
+            ).map(function (cb) { return parseInt(cb.value, 10); });
+
+            if (selecionadas.length === 0) {
+                alert('Nenhuma nota sem guia selecionada para integração.');
+                return;
+            }
+            if (selecionadas.length > 50) {
+                alert('Seleção excede o limite de 50 guias por lote do portal GNRE.');
+                return;
+            }
+
+            // Toast não-bloqueante enquanto o dry run responde (pode demorar
+            // ~30s quando NÃO há agrupamento — o dry run já emite nesse caso).
+            mostrarToast(
+                'Integrar ' + selecionadas.length + ' notas',
+                'Aguardando retorno do portal GNRE (pelo menos 30s)...',
+                'info',
+                'subir',
+                0
+            );
+
+            $.ajax({
+                url: '/notas/integrar-lote',
+                type: 'POST',
+                contentType: 'application/json',
+                dataType: 'json',
+                data: JSON.stringify({nota_ids: selecionadas, dry_run: true})
+            }).done(function (data) {
+                if (data && data.precisa_agrupamento_ma) {
+                    // Notas abaixo do mínimo → abre o modal de confirmação
+                    // (o toast é fechado; nada foi emitido ainda).
+                    $('#gnreToast').fadeOut(200);
+                    abrirModalAgrupamento(
+                        selecionadas,
+                        data.notas_abaixo_minimo_ma || [],
+                        data.mensagem || ''
+                    );
+                    return;
+                }
+                // Sem agrupamento necessário: o dry run já emitiu — trata o
+                // retorno como resultado final (toast + reload).
+                tratarResultadoIntegracao('Integrar ' + selecionadas.length + ' notas', data);
+            }).fail(function (xhr) {
+                var d = xhr.responseJSON || {erro: 'Erro desconhecido ao processar a solicitação.'};
+                mostrarToast('Integrar notas', d.erro || 'Erro desconhecido.', 'danger', 'cancelar', 0);
+                setTimeout(function () { location.reload(); }, 2000);
+            });
+        });
+    }
+
+    // ============ Modal de agrupamento multi-documentos (tipoGnre=1) ============
+    var agrupamentoNotaIds = [];
+
+    function abrirModalAgrupamento(notaIds, notasAbaixo, mensagem) {
+        agrupamentoNotaIds = notaIds || [];
+        if (mensagem) {
+            $('#agrupamentoMAInfo').html(mensagem);
+        }
+        var $tbody = $('#agrupamentoMABody').empty();
+        if (!notasAbaixo.length) {
+            $tbody.html(
+                '<tr><td colspan="4" class="text-center text-muted">' +
+                'Nenhuma nota abaixo do mínimo encontrada.</td></tr>'
+            );
+        } else {
+            notasAbaixo.forEach(function (n) {
+                var linha = $('<tr>');
+                $('<td>').text('Nota ' + (n.numnota !== undefined ? n.numnota : n.nota_id)).appendTo(linha);
+                $('<td>').text(n.uf || '').appendTo(linha);
+                $('<td>').text('R$ ' + (n.valor !== undefined ? Number(n.valor).toFixed(2) : '-')).appendTo(linha);
+                $('<td>').text('R$ ' + (n.valor_minimo !== undefined ? Number(n.valor_minimo).toFixed(2) : '-')).appendTo(linha);
+                $tbody.append(linha);
+            });
+        }
+        $('#agrupamentoMAModal').modal('show');
+    }
+
+    var btnAgruparConfirmar = document.getElementById('btn-agrupar-confirmar');
+    if (btnAgruparConfirmar) {
+        btnAgruparConfirmar.addEventListener('click', function () {
+            $('#agrupamentoMAModal').modal('hide');
+            if (!agrupamentoNotaIds.length) return;
+            executarComEspera(
+                'Agrupar e emitir ' + agrupamentoNotaIds.length + ' notas',
+                '/notas/integrar-lote-confirmado',
+                'POST',
+                JSON.stringify({nota_ids: agrupamentoNotaIds})
+            );
+        });
+    }
+
+    // ============ Botão Imprimir guias das notas selecionadas ============
+    var btnImprimirGuias = document.getElementById('btn-imprimir-guias');
+    if (btnImprimirGuias) {
+        btnImprimirGuias.addEventListener('click', function () {
+            var selecionadas = Array.from(
+                document.querySelectorAll('.nota-checkbox:checked[data-imprimivel]')
+            ).map(function (cb) { return parseInt(cb.value, 10); });
+
+            if (selecionadas.length === 0) {
+                alert('Nenhuma nota com guia selecionada para impressão.');
+                return;
+            }
+
+            $.getJSON('/notas/guias-para-impressao?nota_ids=' + selecionadas.join(','), function (data) {
+                var guiaIds = data.guia_ids || [];
+                if (guiaIds.length === 0) {
+                    alert('Nenhuma das notas selecionadas possui guia com código de barras para impressão.');
+                    return;
+                }
+                if (guiaIds.length > 50) {
+                    alert('As notas selecionadas geraram ' + guiaIds.length + ' guias — o lote de impressão é limitado a 50. Imprimindo as 50 primeiras.');
+                    guiaIds = guiaIds.slice(0, 50);
+                }
+                // Preserva os filtros atuais na tela /notas para o botão "Voltar"
+                var queryAtual = window.location.search.replace(/^\?/, '');
+                window.location.href = "{{ url_for('guias.imprimir_guias') }}?ids=" + guiaIds.join(',') +
+                    (queryAtual ? '&voltar=' + encodeURIComponent(queryAtual) : '');
+            }).fail(function () {
+                alert('Erro ao buscar as guias das notas selecionadas.');
+            });
+        });
+    }
+
+    // ============ Botão "Lançar Guias no Winthor" (lote PCLANC) ============
+    var btnLancarLote = document.getElementById('btn-lancar-pclanc-lote');
+    if (btnLancarLote) {
+        btnLancarLote.addEventListener('click', function () {
+            var selecionadas = Array.from(
+                document.querySelectorAll('.nota-checkbox:checked')
+            ).map(function (cb) { return parseInt(cb.value, 10); });
+
+            if (selecionadas.length === 0) {
+                alert('Nenhuma nota selecionada.');
+                return;
+            }
+
+            // Buscar as guias prontas para PCLANC (EMITIDA/SEM_GNRE, sem lançamento)
+            $.getJSON('/notas/guias-para-pclanc?nota_ids=' + selecionadas.join(','), function (data) {
+                var guiaIds = data.guia_ids || [];
+
+                if (guiaIds.length === 0) {
+                    alert(
+                        'Nenhuma das notas selecionadas possui guia pronta para ' +
+                        'lançamento no PCLANC (status EMITIDA ou SEM_GNRE sem ' +
+                        'lançamento já realizado).'
+                    );
+                    return;
+                }
+
+                var confirmado = window.confirm(
+                    'CONFIRMAÇÃO DE ESCRITA NO ORACLE (LOTE)\n\n' +
+                    'Esta ação executa INSERT no PCLANC (via sistema) para ' +
+                    guiaIds.length + ' guia(s):\n' +
+                    '- Consulta e reserva o próximo RECNUM (PCCONSUM)\n' +
+                    '- Insere o lançamento de DIFAL no PCLANC\n' +
+                    '- Grava o lançamento no controle local (SQLite)\n\n' +
+                    'Confirma o lançamento em lote no Winthor?'
+                );
+                if (!confirmado) return;
+
+                btnLancarLote.disabled = true;
+                var textoOriginal = btnLancarLote.innerHTML;
+                btnLancarLote.innerHTML = '<svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Lançando...';
+
+                $.ajax({
+                    url: '/guias/pclanc-lancar-lote',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    data: JSON.stringify({guia_ids: guiaIds})
+                }).done(function (data) {
+                    btnLancarLote.innerHTML = textoOriginal;
+                    btnLancarLote.disabled = false;
+
+                    if (data.sucesso) {
+                        var detalhes = '';
+                        if (data.lancados && data.lancados.length) {
+                            detalhes = data.lancados.map(function (l) {
+                                return '  • Guia #' + l.guia_id +
+                                    (l.numnota ? ' (nota ' + l.numnota + ')' : '') +
+                                    ' → RECNUM ' + l.recnum;
+                            }).join('\n');
+                        }
+                        var msg = data.mensagem || 'Guias lançadas com sucesso.';
+                        if (detalhes) msg += '\n\n' + detalhes;
+                        if (data.erros && data.erros.length) {
+                            msg += '\n\nERROS (' + data.erros.length + '):\n' +
+                                data.erros.map(function (e) {
+                                    return '  • Guia #' + e.guia_id + ': ' + e.erro;
+                                }).join('\n');
+                        }
+                        window.alert(msg);
+                        // Recarrega a listagem logo após (atualiza badges e status)
+                        setTimeout(function () { location.reload(); }, 1500);
+                    } else {
+                        window.alert(data.erro || 'Falha ao lançar guias no PCLANC.');
+                    }
+                }).fail(function (xhr) {
+                    btnLancarLote.innerHTML = textoOriginal;
+                    btnLancarLote.disabled = false;
+                    var d = xhr.responseJSON || {erro: 'Erro desconhecido ao lançar no PCLANC.'};
+                    window.alert(d.erro || 'Erro desconhecido ao lançar no PCLANC.');
+                });
+            }).fail(function () {
+                alert('Erro ao buscar as guias prontas das notas selecionadas.');
+            });
+        });
+    }
+
+    // ============ Fechar toast de aviso ============
+    var btnFecharToast = document.getElementById('btn-fechar-toast');
+    if (btnFecharToast) {
+        btnFecharToast.addEventListener('click', function () {
+            if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+            $('#gnreToast').fadeOut(200);
+        });
+    }
+
+    // ============ Função global: erros detalhados da nota (existente) ============
+    window.verErroNota = function (notaId) {
+        $('#erroGNREModal').modal('show');
+        $('#erroGNREModalBody').html('<div class="text-center"><svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg> Carregando...</div>');
+
+        $.getJSON('/notas/' + notaId + '/erro', function (data) {
+            var html = '<p><strong>Nota:</strong> ' + data.numnota +
+                       ' | <strong>Filial:</strong> ' + data.filial +
+                       ' | <strong>UF:</strong> ' + data.uf + '</p>';
+
+            if (!data.guias || data.guias.length === 0) {
+                html += '<div class="alert alert-info mb-0">Nenhuma guia com erro registrada.</div>';
+            } else {
+                html += '<div class="accordion" id="accordionErros">';
+                data.guias.forEach(function (g, idx) {
+                    var collapseId = 'erroGuia' + idx;
+                    html += '<div class="card mb-2">' +
+                        '<div class="card-header py-2" id="heading' + idx + '">' +
+                        '<h6 class="mb-0 d-flex justify-content-between align-items-center">' +
+                        '<button class="btn btn-link p-0 text-left" type="button" data-toggle="collapse" data-target="#' + collapseId + '" aria-expanded="' + (idx === 0 ? 'true' : 'false') + '">' +
+                        '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo-barras"></use></svg> Guia #' + g.guia_id +
+                        ' — UF ' + g.uf_favorecida + ' — R$ ' + g.valor_total.toFixed(2) +
+                        '</button>' +
+                        '<span class="badge badge-danger">Tentativa ' + (g.tentativas_envio || 1) + '</span>' +
+                        '</h6></div>' +
+                        '<div id="' + collapseId + '" class="collapse ' + (idx === 0 ? 'show' : '') + '" data-parent="#accordionErros">' +
+                        '<div class="card-body">';
+                    if (g.recibo_lote) {
+                        html += '<p class="mb-1"><strong>Recibo:</strong> <code>' + g.recibo_lote + '</code></p>';
+                    }
+                    if (g.data_atualizacao) {
+                        html += '<p class="mb-1"><strong>Última atualização:</strong> ' + g.data_atualizacao + '</p>';
+                    }
+                    html += '<p class="mb-1"><strong>Erro:</strong></p>' +
+                        '<pre class="bg-dark text-light p-2 rounded u-pre u-rolagem-300">' +
+                        $('<div>').text(g.mensagem_erro || 'Erro não registrado.').html() +
+                        '</pre>';
+
+                    // Rejeição DEFINITIVA da UF (ex.: 326 — receita exige
+                    // mínimo de documentos via webservice): não há reenvio que
+                    // resolva; o caminho é emitir a GNRE Simples no portal.
+                    if (g.exige_emissao_manual) {
+                        html += '<div class="alert alert-warning">' +
+                            '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> ' +
+                            'Esta receita não é emitida pelo webservice</strong>' +
+                            '<p class="mb-0 mt-1 small">Regra da UF/receita (motivo 326): a emissão ' +
+                            'via webservice exigiria um mínimo de documentos de origem. ' +
+                            'Gere a <strong>GNRE SIMPLES no Portal GNRE</strong> e registre o PDF/TXT abaixo — ' +
+                            'a guia vira EMITIDA com o código de barras do portal e segue para pagamento/PCLANC.</p>' +
+                            '</div>';
+                    }
+
+                    // Plano B do webservice: a guia saiu no portal mas o retorno
+                    // da UF falhou (ex.: 703 da RR, 07/11/2026) — registra a guia
+                    // pelo PDF/TXT. Antes só existia no modal de Recibo/Protocolo
+                    // e o usuário não achava (09/11/2026).
+                    if (!g.codigo_barras) {
+                        html += '<div class="card border-success">' +
+                            '<div class="card-header py-1 bg-success text-white small">' +
+                            '<strong><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-importar"></use></svg> Guia emitida no portal (fora do webservice)</strong>' +
+                            '</div><div class="card-body py-2">' +
+                            '<p class="small mb-2">Envie o <strong>PDF</strong> da guia ou o <strong>TXT</strong> do lote: ' +
+                            'o sistema lê o código de barras e confere valor, UF e chave da NF-e.</p>' +
+                            '<input type="file" class="form-control-file mb-2" id="arquivo-erro-' + g.guia_id + '" ' +
+                            'accept=".pdf,.txt,application/pdf,text/plain">' +
+                            '<button type="button" class="btn btn-sm btn-success" onclick="importarGuiaErro(' + g.guia_id + ')">' +
+                            '<svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-subir"></use></svg> Importar guia</button>' +
+                            '<div id="importar-erro-resultado-' + g.guia_id + '" class="mt-2"></div>' +
+                            '</div></div>';
+                    }
+                    html += '</div></div></div>';
+                });
+                html += '</div>';
+            }
+            $('#erroGNREModalBody').html(html);
+        }).fail(function (xhr) {
+            $('#erroGNREModalBody').html(
+                '<div class="alert alert-danger mb-0">Erro ao carregar detalhes: ' +
+                (xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'erro desconhecido') +
+                '</div>'
+            );
+        });
+    };
+
+    // Desktop (>=992px): filtros expandidos por padrao (ainda colapsavel)
+    if (window.innerWidth >= 992) {
+        var $collapseFiltros = $('#collapseFiltros');
+        if ($collapseFiltros.length && !$collapseFiltros.hasClass('show')) {
+            $collapseFiltros.collapse('show');
+        }
+    }
+})();
+</script>
+{% endblock %}

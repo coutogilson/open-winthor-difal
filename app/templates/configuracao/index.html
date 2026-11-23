@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Configurações{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h4 class="mb-4"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-ajustes"></use></svg> Configurações</h4>
+
+    <div class="row">
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.listar_fornecedores') }}" class="text-decoration-none">
+                <div class="card border-primary">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-empresas"></use></svg>
+                        <h5>Fornecedores por UF</h5>
+                        <p class="text-muted">Cadastro de fornecedores SEFAZ por estado</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.configurar_parametros') }}" class="text-decoration-none">
+                <div class="card border-success">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg>
+                        <h5>Parâmetros de Lançamento</h5>
+                        <p class="text-muted">Configuração do PCLANC (Winthor)</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.configurar_modo') }}" class="text-decoration-none">
+                <div class="card border-warning">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-ativo"></use></svg>
+                        <h5>Modo de Operação</h5>
+                        <p class="text-muted">Execução × Ambiente (homologação/produção)</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.configurar_receita') }}" class="text-decoration-none">
+                <div class="card border-info">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-valor"></use></svg>
+                        <h5>Conta de Receita GNRE</h5>
+                        <p class="text-muted">Receita padrão (c02_receita) para integração</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.configurar_filiais') }}" class="text-decoration-none">
+                <div class="card border-secondary">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-empresas"></use></svg>
+                        <h5>Filiais Ativas</h5>
+                        <p class="text-muted">Seleção das filiais usadas na integração</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.listar_filiais_uf') }}" class="text-decoration-none">
+                <div class="card border-dark">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-municipios"></use></svg>
+                        <h5>IE por Filial/UF</h5>
+                        <p class="text-muted">Inscrições Estaduais das filiais nas UFs</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <a href="{{ url_for('configuracao.configurar_backup') }}" class="text-decoration-none">
+                <div class="card border-danger">
+                    <div class="card-body text-center">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-banco-de-dados"></use></svg>
+                        <h5>Backup e Restauração</h5>
+                        <p class="text-muted">Backup automático e restauração do banco SQLite</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Backup e Restauração{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-banco-de-dados"></use></svg> Backup e Restauração do Banco de Dados</h4>
+        <a href="{{ url_for('configuracao.index') }}" class="btn btn-outline-secondary btn-sm">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-voltar"></use></svg> Voltar
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Coluna 1: Configuração de periodicidade -->
+        <div class="col-md-5">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-relogio"></use></svg> Backup Automático</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-3">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                        O backup usa a <strong>API online do SQLite</strong> que consolida
+                        o arquivo <code>-wal</code> (Write-Ahead Logging) com o banco
+                        principal, gerando um arquivo único com <strong>todos os dados</strong>.
+                        O arquivo é validado (<code>integrity_check</code>) antes de ser aceito.
+                    </div>
+
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-calendario"></use></svg> Job agendado</span>
+                            {% if agendamento.agendado %}
+                            <span class="badge badge-success">ativo</span>
+                            {% else %}
+                            <span class="badge badge-secondary">inativo</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-prazo"></use></svg> Próxima execução</span>
+                            <strong>{{ agendamento.proxima or '—' }}</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-relogio"></use></svg> Periodicidade</span>
+                            <strong class="text-right">{{ descricao_periodicidade }}</strong>
+                        </li>
+                    </ul>
+
+                    {% if cfg.habilitado and resumo.existe and resumo.dias is not none and resumo.dias > 2 %}
+                    <div class="alert alert-warning mb-3">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                        <strong>O último backup tem {{ resumo.dias }} dia(s).</strong><br>
+                        <span class="small">
+                            Com o backup automático habilitado ({{ descricao_periodicidade }}),
+                            isso indica que o job não rodou no horário agendado — normalmente
+                            porque o sistema estava fora do ar naquele momento.
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    {% if not resumo.existe %}
+                    <div class="alert alert-warning mb-3">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                        <span class="small">Nenhum backup em disco. Use "Criar Backup Agora"
+                        para gerar o primeiro.</span>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('configuracao.salvar_config_backup') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="habilitado" name="habilitado"
+                                       {% if cfg.habilitado %}checked{% endif %}>
+                                <label class="custom-control-label" for="habilitado">
+                                    <strong>Habilitar backup automático</strong>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="periodicidade">Periodicidade</label>
+                            <select class="form-control" id="periodicidade" name="periodicidade">
+                                <option value="diario" {% if cfg.periodicidade == 'diario' %}selected{% endif %}>Diário</option>
+                                <option value="hora" {% if cfg.periodicidade == 'hora' %}selected{% endif %}>De hora em hora</option>
+                                <option value="semanal" {% if cfg.periodicidade == 'semanal' %}selected{% endif %}>Semanal</option>
+                                <option value="mensal" {% if cfg.periodicidade == 'mensal' %}selected{% endif %}>Mensal</option>
+                            </select>
+                        </div>
+
+                        <!-- Campos condicionais -->
+                        <div id="campoHora" class="form-group">
+                            <label for="hora">Horário (HH:MM)</label>
+                            <input type="time" class="form-control" id="hora" name="hora" value="{{ cfg.hora }}">
+                            <small class="form-text text-muted">Usado para as periodicidades diária, semanal e mensal.</small>
+                        </div>
+
+                        <div id="campoDiaSemana" class="form-group {% if cfg.periodicidade != 'semanal' %}d-none{% endif %}">
+                            <label for="dia_semana">Dia da Semana</label>
+                            <select class="form-control" id="dia_semana" name="dia_semana">
+                                {% for valor, rotulo in dias_semana %}
+                                <option value="{{ valor }}" {% if cfg.dia_semana == valor %}selected{% endif %}>{{ rotulo }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div id="campoDiaMes" class="form-group {% if cfg.periodicidade != 'mensal' %}d-none{% endif %}">
+                            <label for="dia_mes">Dia do Mês (1 a 31)</label>
+                            <input type="number" class="form-control" id="dia_mes" name="dia_mes" min="1" max="31" value="{{ cfg.dia_mes }}">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="reter">Números de backups mantidos</label>
+                            <input type="number" class="form-control" id="reter" name="reter" min="1" max="100" value="{{ cfg.reter }}">
+                            <small class="form-text text-muted">Backups mais antigos são removidos automaticamente.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-salvar"></use></svg> Salvar Configuração
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Backup manual -->
+            <div class="card mb-4 border-success">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-adicionar"></use></svg> Backup Manual</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Cria uma cópia completa do banco de dados imediatamente
+                    (incluindo os dados do WAL). O resultado é exibido nesta tela — o
+                    arquivo aparece na lista ao lado.</p>
+
+                    {% if em_andamento %}
+                    <div class="alert alert-warning mb-3">
+                        <svg class="dg-icone dg-icone--girar" aria-hidden="true" focusable="false"><use href="#dg-carregando"></use></svg>
+                        <strong>Backup em andamento.</strong> Aguarde a conclusão antes de
+                        disparar outro backup ou uma restauração.
+                    </div>
+                    {% endif %}
+
+                    {% if ultima and ultima.tipo == 'backup' and ultima.concluido_em %}
+                        {% if ultima.sucesso %}
+                        <div class="alert alert-success mb-3">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                            <strong>Último backup concluído.</strong><br>
+                            <span class="small">
+                                <code>{{ ultima.arquivo }}</code>
+                                {% if ultima.tamanho_bytes %}· {{ (ultima.tamanho_bytes / 1024) | round(1) }} KB{% endif %}
+                                {% if ultima.duracao_segundos is not none %}· {{ ultima.duracao_segundos }}s{% endif %}
+                            </span>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-danger mb-3">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                            <strong>O último backup falhou.</strong><br>
+                            <span class="small">{{ ultima.erro }}</span>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('configuracao.criar_backup_agora') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success btn-block" {% if em_andamento %}disabled{% endif %}>
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-banco-de-dados"></use></svg> Criar Backup Agora
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna 2: Lista de backups -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-arquivar"></use></svg> Backups Existentes ({{ backups|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if backups %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Arquivo</th>
+                                    <th>Data/Hora</th>
+                                    <th>Tamanho</th>
+                                    <th class="u-w-270">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for bk in backups %}
+                                <tr>
+                                    <td class="text-truncate u-maxw-180" title="{{ bk.arquivo }}">
+                                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-zip"></use></svg>
+                                        {{ bk.arquivo }}
+                                    </td>
+                                    <td>{{ bk.data_hora }}</td>
+                                    <td>{{ bk.tamanho_formatado }}</td>
+                                    <td>
+                                        <a class="btn btn-info btn-sm"
+                                           href="{{ url_for('configuracao.baixar_backup', caminho=bk.arquivo) }}"
+                                           title="Baixar backup">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-baixar"></use></svg>
+                                        </a>
+                                        <button type="button" class="btn btn-danger btn-sm"
+                                                onclick="abrirModalRestaurar('{{ bk.arquivo }}')">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-desfazer"></use></svg> Restaurar
+                                        </button>
+                                        <form method="POST" action="{{ url_for('configuracao.excluir_backup_agora') }}"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Excluir este backup? Esta ação não pode ser desfeita.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="caminho" value="{{ bk.arquivo }}">
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-excluir"></use></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-4">
+                        <svg class="dg-icone dg-icone--32" aria-hidden="true" focusable="false"><use href="#dg-entrada"></use></svg>
+                        <p>Nenhum backup encontrado. Clique em "Criar Backup Agora" para gerar o primeiro.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmação de restauração -->
+<div class="modal fade" id="modalRestaurar" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> Restaurar Backup</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Fechar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <strong>Atenção!</strong> Esta ação <strong>SOBRESCREVERÁ TODOS os dados atuais</strong>
+                    do banco de dados. O estado atual será salvo como backup de segurança antes da restauração.
+                </div>
+
+                <p>Backup selecionado:</p>
+                <pre id="backupNome" class="bg-light p-2 border rounded small"></pre>
+
+                <p class="mb-1">
+                    Para confirmar, digite a palavra <strong>"{{ confirmacao }}"</strong>:
+                </p>
+                <input type="text" class="form-control" id="confirmacaoInput"
+                       placeholder="digite confirmo aqui"
+                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <form method="POST" action="{{ url_for('configuracao.restaurar_backup_agora') }}" id="formRestaurar">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="caminho" id="caminhoRestaurar" value="">
+                    <input type="hidden" name="confirmacao" id="confirmacaoEnviar" value="">
+                    <button type="submit" class="btn btn-danger" id="botaoRestaurar" disabled>
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-desfazer"></use></svg> Confirmar Restauração
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Exibe/oculta campos conforme a periodicidade selecionada
+    function atualizarCamposPeriodicidade() {
+        var per = document.getElementById('periodicidade').value;
+        document.getElementById('campoHora').style.display =
+            (per === 'diario' || per === 'semanal' || per === 'mensal') ? '' : 'none';
+        document.getElementById('campoDiaSemana').classList.toggle('d-none', per !== 'semanal');
+        document.getElementById('campoDiaMes').classList.toggle('d-none', per !== 'mensal');
+    }
+
+    document.getElementById('periodicidade').addEventListener('change', atualizarCamposPeriodicidade);
+    atualizarCamposPeriodicidade();
+
+    // Abre o modal e preenche o nome do backup
+    function abrirModalRestaurar(caminho) {
+        document.getElementById('caminhoRestaurar').value = caminho;
+        document.getElementById('backupNome').textContent = caminho.split(/[\\/]/).pop();
+        document.getElementById('confirmacaoInput').value = '';
+        document.getElementById('confirmacaoEnviar').value = '';
+        document.getElementById('botaoRestaurar').disabled = true;
+        $('#modalRestaurar').modal('show');
+        document.getElementById('confirmacaoInput').focus();
+    }
+
+    // Permite clicar em "Restaurar" apenas quando o texto for exatamente "confirmo"
+    document.getElementById('confirmacaoInput').addEventListener('input', function () {
+        var palavra = '{{ confirmacao }}';
+        var valor = this.value.trim().toLowerCase();
+        document.getElementById('botaoRestaurar').disabled = (valor !== palavra);
+        document.getElementById('confirmacaoEnviar').value = this.value.trim();
+    });
+</script>
+{% endblock %}

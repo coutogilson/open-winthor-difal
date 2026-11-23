@@ -1,0 +1,391 @@
+/* ===========================================================================
+   WinGNRE — tela de entrada
+   ===========================================================================
+   Camada de marca herdada do design system interno (`tokens.css`, copiado
+   do SSO — é o ÚNICO arquivo de CSS que se copia entre repositórios). O layout
+   de catálogo do design.md NÃO entra aqui: um sistema fiscal não deve parecer
+   uma loja.
+
+   Este arquivo é só da tela de entrada. O resto do sistema continua com o
+   `app.css` e o Bootstrap enquanto a unificação visual não acontece em
+   separado — misturar as duas camadas agora faria a tela interna herdar metade
+   do estilo novo e metade do antigo.
+
+   Regras que valem para o arquivo inteiro:
+   - nenhum estilo inline no HTML (CSP `style-src 'self'`);
+   - nenhum script: esta tela é 100% HTML e CSS;
+   - todo alvo de toque tem 44px de altura (design.md §21);
+   - contraste mínimo 4,5:1 no texto normal, e isso é MEDIDO por
+     `scripts/verificar_tela_login.py`, não estimado no olho.
+
+   Sobre `--ink-500` (o cinza "muted" do design system): ele mede **4,05:1** sobre
+   `--surface-warm`, abaixo do 4,5:1 do WCAG AA para texto normal. Por isso todo
+   texto secundário desta tela usa `--ink-700` (~8:1). O tom claro continua
+   servindo para borda e ícone — não para palavra que alguém precisa ler.
+   =========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Base
+   -------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--surface-warm);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1, h2 { line-height: var(--leading-tight); color: var(--ink-900); margin: 0 0 var(--space-4); }
+h1 { font-size: var(--text-h1); font-weight: var(--weight-bold); letter-spacing: -0.01em; }
+h2 { font-size: var(--text-h2); font-weight: var(--weight-semibold); line-height: var(--leading-snug); }
+p { margin: 0 0 var(--space-4); }
+
+a { color: var(--brand-700); text-underline-offset: 2px; }
+a:hover { color: var(--brand-800); }
+
+/* Foco sempre visível — requisito de acessibilidade, não enfeite (§22). */
+:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Só para leitor de tela. */
+.dg-sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. Estrutura: painel de marca + formulário
+   --------------------------------------------------------------------------
+   Duas colunas no desktop, uma no celular. O painel de marca NÃO é decoração:
+   ele diz onde a pessoa está \(o sistema\) antes de ela digitar qualquer coisa, e
+   desaparece no celular para o formulário ficar acima da dobra.
+   -------------------------------------------------------------------------- */
+.entrada {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  min-height: 100vh;
+}
+
+.entrada__marca {
+  background: var(--brand-900);
+  color: #fff;
+  padding: var(--space-16) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-12);
+
+  /* Acento próprio, e não `--brand-500` como no resto do sistema.
+     Medido: `--brand-500` (#2789AA) sobre `--brand-900` (#003B55) dá **2,98:1**,
+     que reprova tanto o 4,5:1 de texto normal quanto o 3:1 mínimo para elemento
+     gráfico. Como `tokens.css` é o arquivo compartilhado entre repositórios e não
+     se edita por causa de uma tela, o acento é escurecido/clareado aqui. */
+  --entrada-acento: #6FB6D0;   /* 5,27:1 sobre --brand-900 */
+}
+
+/* O logo oficial é azul-petróleo: sobre o fundo petróleo ele desapareceria.
+   Resolve-se em CSS — o arquivo em disco continua com as cores oficiais
+   (design.md §2: nunca editar o ativo). */
+.entrada__logo { display: block; height: 80px; width: auto; filter: brightness(0) invert(1); }
+
+/* O logo da GNRE é raster com fundo branco
+   próprio — vai sobre uma placa branca de cantos arredondados, senão o branco
+   dele recorta o painel petróleo. O separador dá a leitura "A + B". */
+.entrada__marcas { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+
+.entrada__separador { width: 1px; height: 44px; background: rgba(255, 255, 255, 0.28); }
+
+.entrada__gnre {
+  display: block;
+  height: 64px;
+  width: auto;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+
+.entrada__rotulo {
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--entrada-acento);
+  margin: 0 0 var(--space-4);
+}
+
+.entrada__regua { width: 64px; height: 3px; background: var(--entrada-acento); border: 0; margin: 0 0 var(--space-8); }
+
+.entrada__marca h1 { color: #fff; font-size: var(--text-display); font-weight: var(--weight-bold); max-width: 18ch; }
+.entrada__marca p { color: rgba(255, 255, 255, 0.82); max-width: 44ch; }
+
+/* Assinatura da casa. No desktop vira rodapé de painel: régua fina em cima,
+   texto pequeno e alinhado ao fim — lê-se como assinatura, não como sobra.
+   0.82 de alfa sobre #003B55 dá ~7,9:1; o 0.55 que se vê por aí fica em ~3,9:1
+   e reprova no AA para texto pequeno. */
+.entrada__rodape {
+  font-size: var(--text-label);
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.82);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.entrada__form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-6);
+  gap: var(--space-6);
+}
+
+.entrada__cartao { width: 100%; max-width: 440px; }
+
+/* --------------------------------------------------------------------------
+   3. Botões — estados default/hover/focus/active/disabled (§26)
+   -------------------------------------------------------------------------- */
+.dg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--alvo-minimo);
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--motion-micro) var(--ease),
+              border-color var(--motion-micro) var(--ease),
+              color var(--motion-micro) var(--ease),
+              box-shadow var(--motion-micro) var(--ease);
+}
+
+.dg-btn--primario { background: var(--brand-800); color: #fff; }
+.dg-btn--primario:hover { background: var(--brand-900); color: #fff; }
+.dg-btn--primario:active { background: var(--brand-900); }
+
+.dg-btn--secundario { background: var(--surface); color: var(--brand-800); border-color: var(--border); }
+.dg-btn--secundario:hover { border-color: var(--brand-500); background: var(--surface-soft); }
+
+.dg-btn--bloco { width: 100%; }
+
+/* --------------------------------------------------------------------------
+   4. Campos
+   -------------------------------------------------------------------------- */
+.dg-campo { margin-bottom: var(--space-4); }
+
+.dg-campo label {
+  display: block;
+  font-size: var(--text-body-s);
+  font-weight: var(--weight-semibold);
+  color: var(--ink-700);
+  margin-bottom: var(--space-2);
+}
+
+.dg-input {
+  width: 100%;
+  min-height: var(--alvo-minimo);
+  padding: var(--space-3) var(--space-4);
+  font-family: inherit;
+  font-size: var(--text-body);
+  color: var(--ink-900);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--motion-micro) var(--ease),
+              box-shadow var(--motion-micro) var(--ease);
+}
+.dg-input:hover { border-color: var(--brand-500); }
+.dg-input:focus {
+  outline: none;
+  border-color: var(--brand-600);
+  box-shadow: var(--shadow-foco);
+}
+
+.dg-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--alvo-minimo);
+  font-size: var(--text-body-s);
+  color: var(--ink-700);
+}
+.dg-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-800); }
+/* O rótulo do checkbox não segue o estilo de rótulo de campo: `display:block` e
+   negrito ali fariam o alvo de toque crescer e o texto competir com o do campo. */
+.dg-check label {
+  display: inline;
+  margin: 0;
+  font-size: var(--text-body-s);
+  font-weight: var(--weight-body);
+  color: var(--ink-700);
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   5. Avisos — cor + texto, nunca só cor (§22)
+   -------------------------------------------------------------------------- */
+.dg-aviso {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  margin-bottom: var(--space-6);
+  font-size: var(--text-body-s);
+}
+.dg-aviso strong { display: block; font-weight: var(--weight-semibold); }
+.dg-aviso--sucesso { background: var(--success-tint); border-color: var(--success); color: #0d5c33; }
+.dg-aviso--erro    { background: var(--error-tint);   border-color: var(--error);   color: #7d2626; }
+.dg-aviso--atencao { background: var(--warning-tint); border-color: var(--warning); color: #7a5310; }
+.dg-aviso--info    { background: var(--surface-soft); border-color: var(--border);  color: var(--ink-700); }
+
+.entrada__dica { margin: var(--space-3) 0 0; font-size: var(--text-label); color: var(--ink-700); }
+
+/* --------------------------------------------------------------------------
+   7. Acesso local (Winthor) — recolhido e sem destaque
+   --------------------------------------------------------------------------
+   Contingência, não caminho (agents/context/sso-entrada.md): um link discreto,
+   sem borda nem fundo, que abre o formulário num clique. `<details>` resolve
+   isso sem JavaScript — e o estado aberto é decidido no servidor quando o
+   login direto falha (ver `abrir_direto` em routes/auth.py).
+   -------------------------------------------------------------------------- */
+.login-direto { margin-top: var(--space-6); }
+.login-direto[open] {
+  padding: 0 var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.login-direto > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alvo-minimo);
+  cursor: pointer;
+  font-size: var(--text-label);
+  font-weight: var(--weight-body);
+  color: var(--ink-700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  list-style: none;
+}
+.login-direto > summary::-webkit-details-marker { display: none; }
+.login-direto > summary:hover { color: var(--brand-800); }
+.login-direto > summary:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
+.login-direto[open] > summary { text-decoration: none; font-weight: var(--weight-semibold); }
+
+.login-direto__corpo { padding-top: var(--space-2); }
+
+.login-direto__ajuda {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-label);
+  color: var(--ink-700);
+}
+
+/* --------------------------------------------------------------------------
+   8. Continuar no WinGNRE — confirmação da conta do SSO
+   --------------------------------------------------------------------------
+   Os dois botões empilhados, na largura do cartão: lado a lado, "Continuar
+   como <nome completo>" quebrava em duas linhas. O principal vem primeiro.
+   -------------------------------------------------------------------------- */
+.confirmar__conta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  margin-bottom: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.confirmar__iniciais {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--brand-800);
+  color: #fff;
+  font-weight: var(--weight-semibold);
+}
+.confirmar__nome { margin: 0; font-weight: var(--weight-semibold); color: var(--ink-900); overflow-wrap: anywhere; }
+.confirmar__meta { margin: 0; font-size: var(--text-label); color: var(--ink-700); }
+
+.confirmar__acoes { display: flex; flex-direction: column; gap: var(--space-3); }
+.confirmar__acoes form { margin: 0; }
+.confirmar__acoes .dg-btn { line-height: var(--leading-snug); text-align: center; }
+
+.entrada__discreto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: var(--text-label);
+  color: var(--ink-700);
+}
+
+/* --------------------------------------------------------------------------
+   9. Rodapé da tela de entrada
+   -------------------------------------------------------------------------- */
+.entrada__pe {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+  font-size: var(--text-label);
+  color: var(--ink-700);
+}
+/* Link de texto com alvo de 24px (§26.1 C2): o texto do rodapé tem 14px. */
+.entrada__pe a { display: inline-flex; align-items: center; min-height: 24px; color: var(--brand-700); }
+
+/* --------------------------------------------------------------------------
+   10. Responsivo (§21) — recompor, não encolher
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .entrada { grid-template-columns: 1fr; min-height: 0; }
+  /* No celular o painel vira uma FAIXA de identificação: marcas, o título e o
+     formulário. Saem o texto de missão e a assinatura institucional — que são
+     cultura no desktop, mas no telefone empurram os campos para fora da tela
+     sem orientar ninguém. */
+  .entrada__marca { padding: var(--space-6) var(--space-4) var(--space-8); gap: var(--space-4); }
+  .entrada__marca h1 { font-size: var(--text-h2); }
+  .entrada__logo { height: 44px; }
+  .entrada__gnre { height: 30px; }
+  .entrada__separador { height: 26px; }
+  .entrada__rotulo,
+  .entrada__regua,
+  .entrada__missao,
+  .entrada__marca .entrada__rodape { display: none; }
+  .entrada__form { padding: var(--space-8) var(--space-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; }
+}

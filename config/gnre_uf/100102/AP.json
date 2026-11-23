@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "uf": "AP",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:16:38",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [
+      {
+        "codigo": "0",
+        "descricao": "mensal"
+      }
+    ],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "47",
+      "titulo": "Chave de Acesso da NFe",
+      "tipo": "T",
+      "obrigatorio": "S"
+    }
+  ],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

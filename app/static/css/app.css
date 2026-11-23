@@ -1,0 +1,736 @@
+/* ============================================================
+   WinGNRE (DIFAL e FCP) - Design System
+   Layout administrativo: sidebar + topbar + conteúdo responsivo
+   ============================================================ */
+
+:root {
+    /* A paleta legada (`--gnre-*`) passa a APONTAR para os tokens de marca
+       (`tokens.css`). Assim as regras existentes herdam a marca sem reescrita —
+       e um valor novo de marca entra num lugar só. A camada por cima (Bento,
+       acentos, tipografia) vive em `marca.css`. */
+    --gnre-primary: var(--brand-800);
+    --gnre-primary-dark: var(--brand-900);
+    --gnre-primary-light: var(--brand-600);
+    --gnre-accent: var(--brand-700);
+    --gnre-sidebar-bg: var(--brand-900);
+    --gnre-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --gnre-sidebar-active: rgba(39, 137, 170, 0.22);
+    --gnre-bg: var(--surface-soft);
+    --gnre-card-border: var(--border);
+    --gnre-text: var(--ink-900);
+    --gnre-text-muted: var(--ink-700);
+    --gnre-radius: var(--radius-md);
+    --gnre-shadow: var(--shadow-card);
+    --gnre-shadow-hover: 0 10px 32px rgba(0, 48, 70, 0.07);
+    --gnre-sidebar-width: 264px;
+    --gnre-topbar-height: 64px;
+}
+
+/* ---------- Base ---------- */
+body {
+    background-color: var(--gnre-bg);
+    color: var(--gnre-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh;
+}
+
+/* ---------- Layout: sidebar + conteúdo ---------- */
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.app-sidebar {
+    width: var(--gnre-sidebar-width);
+    /* Cor chapada: gradiente decorativo é proibido (§28). */
+    background: var(--gnre-sidebar-bg);
+    color: #cdd8e8;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    overflow-y: auto;
+}
+
+.app-main {
+    flex: 1;
+    margin-left: var(--gnre-sidebar-width);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.app-content {
+    padding: 24px;
+    flex: 1;
+}
+
+/* ---------- Sidebar: marca ---------- */
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-brand:hover {
+    color: #fff;
+    text-decoration: none;
+}
+
+.sidebar-brand .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+.sidebar-brand .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.sidebar-brand .brand-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.sidebar-brand .brand-subtitle {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #8fa5c2;
+    padding-left: 2px;
+}
+
+/* ---------- Sidebar: navegação ---------- */
+.sidebar-nav {
+    padding: 12px 8px;
+    flex: 1;
+}
+
+.sidebar-nav .nav-section {
+    text-transform: uppercase;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: #7d93b1;
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    font-weight: 600;
+}
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: #cdd8e8;
+    padding: var(--space-2) var(--space-3);
+    border-radius: 8px;
+    margin-bottom: 2px;
+    font-size: 0.9rem;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.sidebar-nav .nav-link i {
+    width: 20px;
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+.sidebar-nav .nav-link:hover {
+    background: var(--gnre-sidebar-hover);
+    color: #fff;
+}
+
+.sidebar-nav .nav-link.active {
+    background: var(--gnre-sidebar-active);
+    color: #fff;
+    font-weight: 500;
+    border-left: 3px solid var(--gnre-accent);
+}
+
+/* ---------- Sidebar: rodapé user ---------- */
+.sidebar-user {
+    padding: var(--space-4);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.85rem;
+}
+
+.sidebar-user .user-name {
+    color: #fff;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.sidebar-user .user-meta {
+    color: #7d93b1;
+    font-size: 0.75rem;
+}
+
+/* ---------- Topbar ---------- */
+.app-topbar {
+    height: var(--gnre-topbar-height);
+    background: #fff;
+    border-bottom: 1px solid var(--gnre-card-border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+}
+
+.app-topbar .topbar-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--gnre-text);
+    margin: 0;
+    flex: 1;
+}
+
+.topbar-toggle {
+    border: none;
+    background: transparent;
+    font-size: 1.3rem;
+    color: var(--gnre-text-muted);
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.topbar-toggle:hover {
+    background: var(--gnre-bg);
+    color: var(--gnre-text);
+}
+
+.topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--gnre-text);
+}
+
+.topbar-user .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--gnre-primary-light);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* ---------- Cards ---------- */
+.card {
+    border: 1px solid var(--gnre-card-border);
+    border-radius: var(--gnre-radius);
+    box-shadow: var(--gnre-shadow);
+    background: #fff;
+}
+
+.card-hover {
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.card-hover:hover {
+    box-shadow: var(--gnre-shadow-hover);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: #fff;
+    border-bottom: 1px solid var(--gnre-card-border);
+    border-radius: var(--gnre-radius) var(--gnre-radius) 0 0 !important;
+    font-weight: 600;
+}
+
+.card-footer {
+    background: #fafbfe;
+    border-top: 1px solid var(--gnre-card-border);
+}
+
+/* ---------- Página (cabeçalho) ---------- */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: var(--space-6);
+}
+
+.page-header h4 {
+    font-weight: 600;
+    color: var(--gnre-text);
+    margin: 0;
+}
+
+.page-header .page-subtitle {
+    color: var(--gnre-text-muted);
+    font-size: 0.85rem;
+    margin-top: 2px;
+}
+
+/* ---------- Tabelas ---------- */
+.table {
+    --bs-table-hover-bg: #f4f7fc;
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background: #fafbfe;
+    color: var(--gnre-text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid var(--gnre-card-border);
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.table tbody td {
+    vertical-align: middle;
+    font-size: 0.88rem;
+}
+
+.table tbody tr:hover {
+    background: #f4f7fc;
+}
+
+/* Cabeçalhos ordenáveis */
+th.sortable a {
+    color: var(--gnre-text-muted);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+th.sortable a:hover {
+    color: var(--gnre-accent);
+}
+
+th.sortable .sort-indicator {
+    font-size: 0.7rem;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+    font-weight: 500;
+    padding: 0.4em 0.7em;
+    border-radius: 6px;
+    font-size: 0.75rem;
+}
+
+/* ---------- Filtros ---------- */
+.filters-card {
+    margin-bottom: var(--space-4);
+}
+
+.filters-card .card-body {
+    padding: var(--space-4);
+}
+
+.filters-card label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gnre-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+}
+
+.filters-card .form-control,
+.filters-card .form-select {
+    font-size: 0.85rem;
+    border-radius: 8px;
+    border-color: var(--gnre-card-border);
+}
+
+.filters-card .form-control:focus,
+.filters-card .form-select:focus {
+    border-color: var(--gnre-accent);
+    box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.15);
+}
+
+.range-shortcuts {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+/* ---------- Botões ---------- */
+.btn {
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+.btn-sm {
+    font-size: 0.78rem;
+}
+
+.btn-outline-primary {
+    border-color: #cfe0fa;
+    color: var(--gnre-accent);
+}
+
+.btn-outline-primary:hover {
+    border-color: var(--gnre-accent);
+    background: var(--gnre-accent);
+    color: #fff;
+}
+
+/* ---------- Paginação ---------- */
+.pagination .page-link {
+    border-radius: 6px !important;
+    margin: 0 2px;
+    font-size: 0.85rem;
+    color: var(--gnre-accent);
+    border-color: var(--gnre-card-border);
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--gnre-accent);
+    border-color: var(--gnre-accent);
+}
+
+.pagination .page-item.disabled .page-link {
+    color: #adb5bd;
+    border-color: var(--gnre-card-border);
+    background: #fafbfe;
+}
+
+/* ---------- Dashboard: stat cards ---------- */
+.stat-card {
+    border-radius: var(--gnre-radius);
+    border: 1px solid var(--gnre-card-border);
+    box-shadow: var(--gnre-shadow);
+    background: #fff;
+    padding: var(--space-6);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: box-shadow 0.2s, transform 0.2s;
+    height: 100%;
+}
+
+.stat-card:hover {
+    box-shadow: var(--gnre-shadow-hover);
+    transform: translateY(-2px);
+}
+
+.stat-card .stat-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+}
+
+.stat-card .stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--gnre-text);
+    line-height: 1.1;
+}
+
+.stat-card .stat-label {
+    color: var(--gnre-text-muted);
+    font-size: 0.8rem;
+    margin-top: 2px;
+}
+
+/* ---------- Toast de aviso GNRE (não-bloqueante) — 18/08/2026 ----------
+   Substitui o antigo overlay bloqueante de ~30s. A emissão virou "dispare e
+   esqueça": o backend retorna o protocolo imediatamente e a reconsulta
+   automática resolve o resultado. O usuário recebe um aviso no canto
+   inferior direito e a página se atualiza sozinha (auto-refresh). */
+.gnre-toast {
+    position: fixed;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    z-index: 2050;
+    max-width: 380px;
+    width: calc(100% - 40px);
+    animation: gnreToastEntrance 0.25s ease-out;
+}
+
+.gnre-toast-card {
+    border-radius: var(--gnre-radius);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--gnre-card-border);
+    background: #fff;
+    overflow: hidden;
+}
+
+.gnre-toast-icon {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    margin-top: 2px;
+}
+
+.gnre-toast .close {
+    font-size: 1.3rem;
+    opacity: 0.55;
+    text-shadow: none;
+    line-height: 1;
+}
+.gnre-toast .close:hover { opacity: 1; }
+
+@keyframes gnreToastEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Em telas estreitas, o toast ocupa quase toda a largura */
+@media (max-width: 575.98px) {
+    .gnre-toast {
+        right: var(--space-2);
+        bottom: var(--space-2);
+        max-width: calc(100% - 20px);
+        width: calc(100% - 20px);
+    }
+}
+
+/* -------------------- Login ---------- */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* Cor chapada: o login herda a marca, não um gradiente. */
+    background: var(--gnre-primary-dark);
+    padding: var(--space-6);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 14px;
+    border: none;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+}
+
+.login-card .card-header {
+    background: var(--gnre-primary);
+    color: #fff;
+    text-align: center;
+    border: none;
+    padding: var(--space-6);
+}
+
+.login-card .card-header h4 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.login-card .card-body {
+    padding: var(--space-8);
+}
+
+/* ---------- Flash messages ---------- */
+.flash-container {
+    margin-bottom: 16px;
+}
+
+/* Flash na tela de login: empilhado acima do card e com a
+   mesma largura máxima do card (evita overflow no mobile) */
+.login-page .flash-container {
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 16px;
+}
+
+.login-page .alert {
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* ---------- Responsividade ---------- */
+@media (max-width: 991.98px) {
+    .app-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .app-sidebar.open {
+        transform: translateX(0);
+    }
+
+    .app-main {
+        margin-left: 0;
+    }
+
+    .app-content {
+        padding: 16px;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        z-index: 1039;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .app-content {
+        padding: 12px;
+    }
+
+    .login-page {
+        padding: 12px;
+        justify-content: flex-start;
+    }
+
+    .login-card .card-header {
+        padding: var(--space-6) var(--space-4);
+    }
+
+    .login-card .card-body {
+        padding: var(--space-6) var(--space-4);
+    }
+
+    .page-header h4 {
+        font-size: 1.1rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.3rem;
+    }
+
+    .table thead {
+        display: none;
+    }
+
+    /* Cards responsivos nas tabelas em mobile */
+    .table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        border: none;
+        position: relative;
+        font-size: 0.85rem;
+    }
+
+    .table tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--gnre-text-muted);
+        padding-right: 12px;
+        white-space: nowrap;
+    }
+
+    .table tbody tr {
+        display: block;
+        border: 1px solid var(--gnre-card-border);
+        border-radius: 10px;
+        margin-bottom: 12px;
+        box-shadow: var(--gnre-shadow);
+        background: #fff;
+    }
+
+    .table tbody td:first-child {
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+}
+/* ===========================================================================
+   Biblioteca de ícones (design.md §25) — desde 28/11/2026
+   ===========================================================================
+   O sprite é embutido no documento (`_parciais/sprite.svg`) e referenciado por
+   `<use href="#dg-...">`. Sem `display:none` o <svg> raiz ocupa 300x150 no topo
+   da página — `hidden` NÃO esconde SVG (é atributo global de HTML). */
+.dg-sprite { display: none; }
+
+.dg-icone { fill: currentColor; flex: none; vertical-align: -0.125em; }
+.dg-icone:not([width]) { width: 1em; height: 1em; }
+.dg-icone--32 { width: 32px; height: 32px; }
+
+@keyframes dg-girar { to { transform: rotate(360deg); } }
+.dg-icone--girar { animation: dg-girar 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  /* O giro é informação (está carregando), não enfeite: fica, mais lento. */
+  .dg-icone--girar { animation-duration: 2.5s; }
+}
+
+/* O selo do produto na barra lateral era o emoji 🏛️; virou monograma. */
+.sidebar-brand .brand-icon--texto {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* ===========================================================================
+   Utilitários que substituem style="" — a CSP já bloqueia inline em alguns
+   serviços e a regra do design.md §28 vale para todos. Só entram valores que
+   já existiam nos templates; não são um sistema de utilitários novo.
+   =========================================================================== */
+.u-flex-1 { flex: 1 1 0; min-width: 0; }
+.u-flex-2 { flex: 2 1 0; min-width: 0; }
+.u-f0-42 { flex: 0 0 42px; }
+.u-f0-60 { flex: 0 0 60px; }
+.u-f0-80 { flex: 0 0 80px; }
+.u-w-0 { width: 0; }
+.u-w-32 { width: 32px; }
+.u-w-56 { width: 56px; }
+.u-w-60 { width: 60px; }
+.u-w-80 { width: 80px; }
+.u-w-90 { width: 90px; }
+.u-w-160 { width: 160px; }
+.u-w-220 { width: 220px; }
+.u-w-270 { width: 270px; }
+.u-minw-200 { min-width: 200px; }
+.u-maxw-180 { max-width: 180px; }
+.u-ml-4 { margin-left: var(--space-4); }
+.u-fs-13 { font-size: 1.3em; }
+.u-fs-15 { font-size: 1.5em; }
+.u-fs-075 { font-size: 0.75em; }
+.u-pre { white-space: pre-wrap; }
+.u-rolagem-250 { max-height: 250px; overflow-y: auto; }
+.u-rolagem-280 { max-height: 280px; overflow-y: auto; }
+.u-rolagem-300 { max-height: 300px; overflow-y: auto; }
+.u-rolagem-600 { max-height: 600px; overflow-y: auto; }
+.u-h-25 { height: 25px; }
+.u-fraco { color: var(--ink-500); }
+.u-nota { font-size: var(--text-label); color: var(--ink-500); }

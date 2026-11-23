@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Parâmetros do Sistema{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Parâmetros do Sistema</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <h5 class="text-success border-bottom pb-2">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-manual"></use></svg> Lançamento (PCLANC)
+                        </h5>
+                        <div class="form-group">
+                            <label for="codemp">Código Funcionário</label>
+                            <input type="number" class="form-control" id="codemp" name="codemp"
+                                   value="{{ params.codemp }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="tiplanc">Tipo Lançamento</label>
+                            <select class="form-control" id="tiplanc" name="tiplanc">
+                                <option value="C" {% if params.tiplanc == 'C' %}selected{% endif %}>C - Contas a Pagar</option>
+                                <option value="D" {% if params.tiplanc == 'D' %}selected{% endif %}>D - Contas a Receber</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tipoparceiro">Tipo Parceiro</label>
+                            <select class="form-control" id="tipoparceiro" name="tipoparceiro">
+                                <option value="F" {% if params.tipoparceiro == 'F' %}selected{% endif %}>F - Fornecedor</option>
+                                <option value="C" {% if params.tipoparceiro == 'C' %}selected{% endif %}>C - Cliente</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="tipopagto">Tipo Pagamento</label>
+                            <select class="form-control" id="tipopagto" name="tipopagto">
+                                <option value="C" {% if params.tipopagto == 'C' %}selected{% endif %}>C - Contas a Pagar</option>
+                                <option value="R" {% if params.tipopagto == 'R' %}selected{% endif %}>R - Registro</option>
+                            </select>
+                        </div>
+
+                        <hr>
+
+                        <h5 class="text-success border-bottom pb-2">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-valor"></use></svg> Emissão GNRE
+                        </h5>
+                        <div class="form-group">
+                            <label for="dias_vencimento">Dias para vencimento da GNRE</label>
+                            <input type="number" class="form-control" id="dias_vencimento" name="dias_vencimento"
+                                   value="{{ dias_vencimento }}" min="0" step="1">
+                            <small class="form-text text-muted">
+                                0 = vencimento no dia atual (data da emissão da guia).
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="lote_max_guias">Lote máximo de guias por envio</label>
+                            <input type="number" class="form-control" id="lote_max_guias" name="lote_max_guias"
+                                   value="{{ lote_max_guias }}" min="1" step="1">
+                            <small class="form-text text-muted">
+                                Teto de guias por lote no envio agrupado (o sistema divide automaticamente).
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="reconsulta_max_tentativas">Teto de reconsultas por guia</label>
+                            <input type="number" class="form-control" id="reconsulta_max_tentativas" name="reconsulta_max_tentativas"
+                                   value="{{ reconsulta_max_tentativas }}" min="1" step="1">
+                            <small class="form-text text-muted">
+                                Após o teto (modo automático), a guia é cancelada e uma nova é gerada.
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="reconsulta_intervalo_por_guia_segundos">Intervalo entre reconsultas da mesma guia (segundos)</label>
+                            <input type="number" class="form-control" id="reconsulta_intervalo_por_guia_segundos" name="reconsulta_intervalo_por_guia_segundos"
+                                   value="{{ reconsulta_intervalo_por_guia }}" min="0" step="1">
+                            <small class="form-text text-muted">
+                                Tempo mínimo entre reconsultas de uma mesma guia GNRE (0 = sem limite).
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="ufs_sem_gnre">UFs sem GNRE nacional</label>
+                            <input type="text" class="form-control" id="ufs_sem_gnre" name="ufs_sem_gnre"
+                                   value="{{ ufs_sem_gnre }}" placeholder="ES, SP">
+                            <small class="form-text text-muted">
+                                UFs separadas por vírgula que NÃO usam o portal nacional GNRE
+                                (integração própria — PCLANC direto).
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="ufs_referencia_vencimento">UFs com referência pelo vencimento</label>
+                            <input type="text" class="form-control" id="ufs_referencia_vencimento" name="ufs_referencia_vencimento"
+                                   value="{{ ufs_referencia_vencimento }}" placeholder="SE">
+                            <small class="form-text text-muted">
+                                UFs separadas por vírgula em que o mês/ano da
+                                <code>&lt;referencia&gt;</code> é o do <strong>vencimento</strong>, e não o da
+                                data de emissão da nota. A SEFAZ-SE rejeita com erro 700
+                                ("Referencia deve ser a mesma do vencimento informado") quando os dois divergem.
+                                Vazio = todas as UFs usam a data de emissão da nota.
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="cancelamentos_janela_dias">Janela de verificação de cancelamentos (dias)</label>
+                            <input type="number" class="form-control" id="cancelamentos_janela_dias" name="cancelamentos_janela_dias"
+                                   value="{{ cancelamentos_janela_dias }}" min="1" step="1">
+                            <small class="form-text text-muted">
+                                Período (em dias) usado para detectar notas canceladas no Winthor
+                                (PCNFSAID.DTCANCEL). A verificação NÃO se limita ao período da integração.
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="integracao_intervalo_minutos">Intervalo da integração automática (minutos)</label>
+                            <input type="number" class="form-control" id="integracao_intervalo_minutos" name="integracao_intervalo_minutos"
+                                   value="{{ integracao_intervalo_minutos }}" min="1" step="1">
+                            <small class="form-text text-muted">
+                                O scheduler executa o fluxo completo (sincronizar → emitir GNRE →
+                                lançar PCLANC → verificar pagamentos/cancelamentos) a cada N minutos.
+                                A reconsulta de protocolos GNRE usa regra própria (30s).
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label>Autorização de envio ao webservice GNRE</label>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="autorizar_homologacao"
+                                       name="homologacao" {% if autorizar_homologacao %}checked{% endif %}>
+                                <label class="form-check-label" for="autorizar_homologacao">
+                                    Autorizar envio em HOMOLOGAÇÃO
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="autorizar_producao"
+                                       name="producao" {% if autorizar_producao %}checked{% endif %}>
+                                <label class="form-check-label" for="autorizar_producao">
+                                    Autorizar envio em PRODUÇÃO <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seguranca"></use></svg>
+                                </label>
+                            </div>
+                            <small class="form-text text-muted">
+                                Em produção o envio é bloqueado por padrão (guard de segurança).
+                                Desmarque com cuidado.
+                            </small>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-salvar"></use></svg> Salvar Parâmetros
+                        </button>
+                        <a href="{{ url_for('configuracao.index') }}" class="btn btn-secondary btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-voltar"></use></svg> Voltar
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if fornecedor else 'Novo' }} Fornecedor{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-empresas"></use></svg>
+                        {{ 'Editar Fornecedor' if fornecedor else 'Novo Fornecedor' }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if fornecedor and fornecedor.cnpj_situacao %}
+                    <div class="alert alert-{% if fornecedor.cnpj_situacao == 'OK' %}success{% elif fornecedor.cnpj_situacao == 'DIVERGENTE' %}warning{% elif fornecedor.cnpj_situacao == 'AUSENTE' %}danger{% else %}secondary{% endif %} py-2 small">
+                        <strong>Última conferência de CNPJ:</strong>
+                        {% if fornecedor.cnpj_situacao == 'OK' %}
+                        o fornecedor vinculado tem o CNPJ da SEFAZ.
+                        {% elif fornecedor.cnpj_situacao == 'DIVERGENTE' %}
+                        o fornecedor vinculado tem CNPJ diferente do CNPJ da SEFAZ
+                        (<strong>{{ formatar_cnpj(fornecedor.cnpj_sefaz) }}</strong>).
+                        O cadastro da tela prevaleceu — ajuste o código abaixo se o vínculo estiver errado.
+                        {% elif fornecedor.cnpj_situacao == 'AUSENTE' %}
+                        o CNPJ <strong>{{ formatar_cnpj(fornecedor.cnpj_sefaz) }}</strong> não está cadastrado no Winthor.
+                        {% elif fornecedor.cnpj_situacao == 'VINCULADO' %}
+                        o vínculo foi criado pelo CNPJ da SEFAZ nesta conferência.
+                        {% elif fornecedor.cnpj_situacao == 'AMBIGUO' %}
+                        o CNPJ da SEFAZ está em mais de um cadastro do Winthor — escolha o código certo abaixo.
+                        {% elif fornecedor.cnpj_situacao == 'INVALIDO' %}
+                        o CNPJ da SEFAZ não passa no dígito verificador.
+                        {% else %}
+                        {{ fornecedor.cnpj_situacao }}.
+                        {% endif %}
+                        {% if fornecedor.cnpj_verificado_em %}
+                        <span class="text-muted">({{ fornecedor.cnpj_verificado_em.strftime('%d/%m/%Y %H:%M') }})</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <label for="uf">UF <span class="text-danger">*</span></label>
+                            <select class="form-control" id="uf" name="uf" required>
+                                <option value="">Selecione...</option>
+                                {% for uf in ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] %}
+                                <option value="{{ uf }}" {% if fornecedor and fornecedor.uf == uf %}selected{% endif %}>{{ uf }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cnpj_sefaz">CNPJ da SEFAZ da UF</label>
+                            <input type="text" class="form-control" id="cnpj_sefaz" name="cnpj_sefaz"
+                                   inputmode="numeric" maxlength="18"
+                                   value="{{ formatar_cnpj(fornecedor.cnpj_sefaz) if fornecedor and fornecedor.cnpj_sefaz else '' }}"
+                                   placeholder="00.000.000/0000-00">
+                            <small class="text-muted">
+                                CNPJ do favorecido (SEFAZ) usado em
+                                <strong>Conferir e vincular CNPJs</strong>. Pode ser colado com ou sem máscara;
+                                o dígito verificador é conferido ao salvar.
+                            </small>
+                        </div>
+                        <div class="form-group">
+                            <label for="codfornec">Código Fornecedor (Winthor) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="codfornec" name="codfornec" required
+                                   value="{{ fornecedor.codfornec if fornecedor else '' }}">
+                            <small class="text-muted">Código do fornecedor cadastrado no Winthor</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="fornecedor">Nome Fornecedor <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="fornecedor" name="fornecedor" required
+                                   value="{{ fornecedor.fornecedor if fornecedor else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="codconta">Código Conta Contábil <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="codconta" name="codconta" required
+                                   value="{{ fornecedor.codconta if fornecedor else '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="historico_padrao">Histórico Padrão</label>
+                            <textarea class="form-control" id="historico_padrao" name="historico_padrao" rows="3"
+                                      placeholder="DIFAL - ICMS Diferencial de Alíquota">{{ fornecedor.historico_padrao if fornecedor else '' }}</textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" class="form-check-input" id="ativo" name="ativo"
+                                   {% if not fornecedor or fornecedor.ativo %}checked{% endif %}>
+                            <label class="form-check-label" for="ativo">Ativo</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-salvar"></use></svg> Salvar
+                        </button>
+                        <a href="{{ url_for('configuracao.listar_fornecedores') }}" class="btn btn-secondary btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-voltar"></use></svg> Voltar
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

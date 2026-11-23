@@ -1,0 +1,56 @@
+{
+  "meta": {
+    "uf": "SC",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:19:15",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "24",
+        "descricao": "CHAVE DO DFe"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "N",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "N",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "N",
+  "camposAdicionais": [
+    {
+      "codigo": "84",
+      "titulo": "Chave de Acesso da NFe",
+      "tipo": "T",
+      "obrigatorio": "S"
+    }
+  ],
+  "aceitaPgPix": "S",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0",
+    "1",
+    "2"
+  ]
+}

@@ -1,0 +1,166 @@
+/* ===========================================================================
+   Tokens de marca · versão 2.0.0 · 28/11/2026
+   ===========================================================================
+   ESTE É O ÚNICO ARQUIVO DE CSS QUE SE COPIA ENTRE REPOSITÓRIOS.
+
+   Fonte da verdade: `agents/context/design.md` §3 (cor), §4 (tipografia),
+   §5 (layout e contratos), §20 (movimento), §22 (acessibilidade), §25 (ícones).
+   Os valores abaixo foram copiados de lá, literalmente. Se um valor mudar no
+   design.md, ele muda aqui e o arquivo é recopiado — nunca editado só no serviço.
+
+   A camada de marca é o que os serviços internos herdam do design system. O que
+   NÃO se herda é o layout de catálogo — hero, busca global, Bento promocional,
+   card de produto. Um sistema fiscal não deve parecer uma loja (design.md §0).
+
+   Contraste medido (sobre `--surface-soft`): ink-900 13,4:1 · ink-700 9,1:1 ·
+   ink-500 5,13:1 · success-forte 7,59:1 · warning-forte 5,29:1 · error-forte
+   9,05:1. Não altere um valor sem medir de novo.
+   =========================================================================== */
+
+:root {
+  /* --- Cor (§3) ---------------------------------------------------------- */
+  --brand-900: #003B55;
+  --brand-800: #014665;
+  --brand-700: #075C7A;
+  --brand-600: #147495;
+  --brand-500: #2789AA;
+  /* Acento claro para texto pequeno SOBRE o petróleo. O brand-500 mede
+     2,99:1 sobre o brand-900 e reprova; este mede 5,75:1. */
+  --brand-300: #6FBFD6;
+
+  --ink-900: #102A38;
+  --ink-700: #344C58;
+  /* 5,47:1 sobre branco e 5,13:1 sobre --surface-soft. O valor anterior
+     (#667982) passava no branco (4,54:1) e reprovava no soft (4,26:1). */
+  --ink-500: #5A6C75;
+
+  --surface: #FFFFFF;
+  --surface-warm: #F5F3EC;
+  --surface-soft: #F6F8F8;
+  --border: #DCE4E6;
+
+  --success: #17864B;
+  --warning: #C88A19;
+  --error: #B83B3B;
+
+  /* Variantes para TEXTO e ÍCONE sobre superfície clara ou tint: os valores
+     acima são para borda e preenchimento. Medidos sobre --surface-soft:
+     success-forte 7,59:1 · warning-forte 5,29:1 · error-forte 9,05:1. */
+  --success-forte: #0D5C33;
+  --warning-forte: #8A5F10;
+  --error-forte: #7D2626;
+
+  /* Placas SÓLIDAS para fundo de ícone. Os `-tint` abaixo são rgba: fundo
+     translúcido faz o contraste depender do que está atrás — sobre o bloco
+     escuro do Bento o glifo escuro desaparecia. Estes são os tints compostos
+     sobre branco, em hex. */
+  --brand-soft: #E1E9ED;
+  --success-soft: #E8F3ED;
+  --warning-soft: #F8F1E3;
+  --error-soft: #F8EBEB;
+
+  /* Derivados — só o necessário para estados que o design.md não fixa.
+     Mantidos em rgba sobre a marca para não introduzir cor nova. */
+  --brand-tint: rgba(1, 70, 101, 0.06);
+  --brand-tint-forte: rgba(1, 70, 101, 0.12);
+  --focus-ring: rgba(39, 137, 170, 0.45);
+  --success-tint: rgba(23, 134, 75, 0.10);
+  --warning-tint: rgba(200, 138, 25, 0.12);
+  --error-tint: rgba(184, 59, 59, 0.10);
+
+  /* Papéis de tinta (design.md §3.1). São aliases: o valor padrão é a tinta
+     da marca; um serviço que precise de outro papel (o DMS no tema escuro)
+     troca o VALOR deste token, nunca o dos componentes. */
+  --texto-forte: var(--brand-900);
+  --texto-marca: var(--brand-700);
+  --borda-marca: var(--brand-800);
+
+  /* --- Tipografia (§4) --------------------------------------------------- */
+  --font-sans: "Inter", "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --font-numero: var(--font-sans); /* números tabulares são pedidos no uso */
+
+  --text-display: 3.25rem;   /* 52px — Display 48–56 */
+  --text-h1: 2.5rem;         /* 40px — H1 40–48 */
+  --text-h2: 2rem;           /* 32px — H2 30–36 */
+  --text-h3: 1.375rem;       /* 22px — H3 22–26 */
+  --text-body-l: 1.125rem;   /* 18px */
+  --text-body: 1rem;         /* 16px */
+  --text-body-s: 0.875rem;   /* 14px */
+  --text-label: 0.8125rem;   /* 13px */
+
+  --leading-tight: 1.10;
+  --leading-snug: 1.30;
+  --leading-body: 1.55;
+
+  --weight-body: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* --- Layout (§5) ------------------------------------------------------- */
+  --max-width: 1440px;
+  --gutter: 32px;
+  --gutter-estreito: 24px;
+
+  /* Escala de espaçamento — 4/8/12/16/24/32/48/64 (UI) e 96/128 (editorial,
+     só em seção de página do catálogo/site — §5.1). Fora da escala = erro. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* --- Contratos de componente (§5.2–§5.6) ------------------------------- */
+  --altura-controle: 36px;   /* compacto — desktop denso */
+  --altura-toque: 44px;      /* toque — Motorista e telas móveis */
+  --borda-largura: 1px;
+  --foco-largura: 2px;
+  --gap-linha: 8px;          /* dentro de linha de tabela/lista */
+  --gap-bloco: 12px;         /* entre campos do mesmo filtro / blocos do Bento */
+  --padding-cartao: 16px;    /* cartão de indicador e de conteúdo */
+  --filtro-coluna-min: 180px;
+  --bento-gap: 12px;
+
+  /* --- Ícones (§25) ------------------------------------------------------ */
+  --icone-16: 16px;          /* inline em linha densa */
+  --icone-20: 20px;          /* padrão de UI */
+  --icone-24: 24px;          /* destaque */
+  --icone-desabilitado: 0.45;
+
+  /* --- Raio (§5.9) — contido, nunca tudo em pílula ----------------------- */
+  --radius-sm: 8px;     /* controles pequenos */
+  --radius-md: 12px;    /* inputs e botões */
+  --radius-lg: 16px;    /* cards */
+  --radius-xl: 20px;    /* blocos grandes */
+
+  /* --- Sombra (§5.9) — borda e contraste antes de sombra ----------------- */
+  --shadow-card: 0 8px 28px rgba(0, 48, 70, 0.04);
+  --shadow-foco: 0 0 0 3px var(--focus-ring);
+
+  /* --- Movimento (§20) --------------------------------------------------- */
+  --motion-micro: 140ms;   /* 120–180ms */
+  --motion-hover: 210ms;   /* 180–240ms */
+  --motion-section: 380ms; /* 300–450ms */
+  /* Esqueleto de carregamento pulsa devagar de propósito: movimento rápido
+     embaixo de uma tabela puxa o olho para o que ainda não existe. */
+  --motion-pulso: 1200ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* --- Alvos de toque (§21) ---------------------------------------------- */
+  --alvo-minimo: 44px;
+}
+
+/* Respeitar quem pediu menos movimento é requisito de acessibilidade (§20). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-micro: 1ms;
+    --motion-hover: 1ms;
+    --motion-section: 1ms;
+    --motion-pulso: 1ms;
+  }
+}

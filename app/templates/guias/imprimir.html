@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Imprimir Guias GNRE ({{ total_guias }}){% endblock %}
+{% block page_title %}Imprimir Guias GNRE{% endblock %}
+
+{% block extra_css %}
+<link href="{{ url_for('static', filename='css/gnre_boleto.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/impressao.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+{% from "guias/_guia_boleto.html" import render_guia_boleto %}
+
+<div class="gnre-boleto-wrap">
+
+    <div class="gnre-lote-header">
+        <div class="lote-title">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Lote de impressão
+            <span class="badge badge-primary">{{ total_guias }} guia(s)</span>
+        </div>
+        <div class="text-muted small">
+            {% if total_guias >= limite %}
+                Limitado às {{ limite }} primeiras guias com código de barras.
+            {% else %}
+                {{ total_guias }} guia(s) com código de barras disponível(is).
+            {% endif %}
+        </div>
+    </div>
+
+    {% for dados in dados_guias %}
+    <div class="gnre-lote-guia">
+        {{ render_guia_boleto(
+            dados.guia, dados.nota, dados.emitente, dados.destinatario,
+            dados.periodo_ref, dados.barcode_data_uri,
+            dados.fmt_cnpj_cpf, dados.fmt_ie, dados.fmt_telefone,
+            paga=(dados.guia.status == 'PAGA'),
+            qrcode_data_uri=dados.qrcode_data_uri,
+            notas_multi=dados.notas_multi, eh_multi=dados.eh_multi,
+            total_notas=dados.total_notas
+        ) }}
+    </div>
+    {% endfor %}
+
+    <!-- Barra de ações -->
+    <div class="gnre-acoes">
+        <button class="btn btn-primary" onclick="window.print()">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Imprimir ({{ total_guias }} guias)
+        </button>
+        <a href="{{ url_for('notas.listar') }}{{ '?' ~ voltar if voltar else '' }}" class="btn btn-secondary"
+           id="btn-voltar-notas">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-voltar"></use></svg> Voltar às notas
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 18/08/2026: botão "Voltar às notas" com fallback inteligente.
+// - Se "voltar" (filtros da tela /notas) vier preenchido → navega para
+//   /notas?<filtros> (restaura a listagem como estava).
+// - Se vazio e o acesso anterior foi /notas ou /guias → usa history.back()
+//   (retorna exatamente à página/filtros anteriores, sem reload).
+// - Caso contrário (acesso externo/direto) → /notas (href padrão).
+document.getElementById('btn-voltar-notas').addEventListener('click', function (e) {
+    {% if not voltar %}
+    var ref = document.referrer || '';
+    if (ref) {
+        var a = document.createElement('a');
+        a.href = ref;
+        var path = a.pathname || '';
+        if (path.indexOf('/notas') === 0 || path.indexOf('/guias') === 0) {
+            e.preventDefault();
+            history.back();
+        }
+    }
+    {% endif %}
+});
+
+// Para poucas guias (1 folha A4), aciona a impressão automaticamente.
+(function () {
+    var total = {{ total_guias }};
+    if (total <= 5) {
+        setTimeout(function () {
+            window.print();
+        }, 500);
+    }
+})();
+</script>
+{% endblock %}

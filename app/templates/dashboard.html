@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Modo de operação -->
+    <div class="mb-4">
+        {% if stats.modo_atual.startswith('AUTOMATICO') %}
+        <span class="badge badge-success badge-pill"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-executar"></use></svg> Modo: {{ stats.modo_atual }}</span>
+        {% elif stats.modo_atual.startswith('MANUAL') %}
+        <span class="badge badge-warning badge-pill"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-parar"></use></svg> Modo: {{ stats.modo_atual }}</span>
+        {% else %}
+        <span class="badge badge-secondary badge-pill"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg> Modo: {{ stats.modo_atual }}</span>
+        {% endif %}
+        {% if stats.envio_autorizado %}
+        <span class="badge badge-success badge-pill" title="A próxima integração envia ao webservice GNRE">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-desbloqueado"></use></svg> Envio ao portal: LIBERADO
+            ({{ 'produção' if stats.ambiente == 'producao' else 'homologação' }})
+        </span>
+        {% else %}
+        <span class="badge badge-danger badge-pill" title="A trava de segurança bloqueia o envio ao webservice">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueio"></use></svg> Envio ao portal: BLOQUEADO (trava de segurança)
+        </span>
+        {% endif %}
+    </div>
+
+    <!-- Cards de estatísticas: Bento (ver marca.css). A primeira
+         métrica ocupa dois quarteirões e é o número de destaque. -->
+    <div class="dg-bento">
+        <div class="col-md-6 col-xl-3">
+            <a href="{{ url_for('notas.listar') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--marca">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-documento"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_ativas }}</div>
+                        <div class="stat-label">Notas ativas com DIFAL</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{{ url_for('notas.listar', status_gnre='ABAIXO_MINIMO') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--atencao">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-prazo"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_aguardando_consolidacao }}</div>
+                        <div class="stat-label">Notas aguardando consolidação</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{{ url_for('notas.listar', status_gnre='EMITIDA') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--ok">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-codigo-barras"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_com_guia_emitida }}</div>
+                        <div class="stat-label">Notas com guia emitida</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-3">
+            <a href="{{ url_for('notas.listar', status_gnre='PAGA') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--info">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_com_guia_paga }}</div>
+                        <div class="stat-label">Notas com guia pagas</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    <!-- KPIs de atenção: notas canceladas, guias em processamento e guias com
+         erro. Mesma grade de propósito: as duas fileiras formam UM Bento de 7
+         blocos. Separadas, a primeira sobrava um quarteirão vazio (4 blocos com
+         o primeiro ocupando 2 = 5 células em 4 colunas). -->
+
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ url_for('notas.listar', status='CANCELADA') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--neutro">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-bloqueado"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_canceladas }}</div>
+                        <div class="stat-label">Notas canceladas</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ url_for('notas.listar', status_gnre='EM_PROCESSAMENTO') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--info">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-atualizar"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_em_processamento }}</div>
+                        <div class="stat-label">Notas em processamento</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ url_for('notas.listar', status_gnre='ERRO') }}" class="text-decoration-none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--erro">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ stats.notas_com_erro }}</div>
+                        <div class="stat-label">Notas com guia em erro</div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Ações rápidas -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-agil"></use></svg> Ações rápidas
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <a href="{{ url_for('notas.listar') }}" class="btn btn-outline-primary btn-block">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-documento"></use></svg> Consultar notas
+                    </a>
+                </div>
+                <div class="col-md-6 mb-2">
+                    <a href="{{ url_for('integracao.painel') }}" class="btn btn-outline-primary btn-block">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Painel de integração
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

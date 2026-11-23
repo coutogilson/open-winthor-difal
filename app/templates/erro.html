@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Erro {{ codigo }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card border-danger mt-4">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg> Erro {{ codigo }}</h4>
+                </div>
+                <div class="card-body">
+                    <p>{{ mensagem or 'Ocorreu um erro inesperado.' }}</p>
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-inicio"></use></svg> Voltar ao início
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

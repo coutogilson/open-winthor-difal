@@ -1,0 +1,79 @@
+# ============================================================
+# bump-my-version (bumpversion) — Configuração do projeto
+# ============================================================
+# Documentação: https://pypi.org/project/bump-my-version/
+# Instalado como: bumpversion 1.5.1 (bump-my-version)
+#
+# COMO USAR (executar na raiz do projeto):
+#   # Ver versão atual
+#   python -m bumpversion show --config-file .bumpversion.toml current_version
+#
+#   # Ver árvore de versões possíveis (sem alterar nada)
+#   python -m bumpversion show-bump --config-file .bumpversion.toml --ascii
+#
+#   # Simular um bump (NÃO altera nada — dry run)
+#   python -m bumpversion bump --dry-run patch
+#
+#   # Bump de PATCH (correção): 0.1.0 -> 0.1.1 + tag v0.1.1
+#   python -m bumpversion bump patch
+#
+#   # Bump de MINOR (recurso novo): 0.1.0 -> 0.2.0 + tag v0.2.0
+#   python -m bumpversion bump minor
+#
+#   # Bump de MAJOR (quebra compatibilidade): 0.1.0 -> 1.0.0 + tag v1.0.0
+#   python -m bumpversion bump major
+#
+#   # Versão específica: 0.1.0 -> 0.3.0 + tag v0.3.0
+#   python -m bumpversion bump --new-version 0.3.0
+#
+#   # Somente atualizar arquivos, SEM commit/tag
+#   python -m bumpversion bump --no-commit --no-tag patch
+#
+#   # Empurrar commit + tag para o GitHub (a tag é empurrada pelo
+#   # push_tag = true; o commit precisa deste push manual)
+#   git push origin main --follow-tags
+#
+# OBSERVAÇÕES:
+# - O bump atualiza o current_version NESTE config automaticamente,
+#   cria o commit "Bump version: X -> Y" e a tag "vY".
+# - allow_dirty = false: exige working tree sem alterações pendentes.
+#   Faça um commit manual antes de rodar o bump.
+# - push_tag = true: empurra a tag para o origin automaticamente.
+#   O commit do bump precisa de git push manual (comando acima).
+
+[tool.bumpversion]
+# Versão atual do projeto (fonte única da versão).
+# O bump atualiza esta chave automaticamente a cada execução.
+current_version = "1.3.3"
+
+# Regex de parse da versão (SemVer). OBS: em TOML, barra invertida é escapada.
+parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
+serialize = ["{major}.{minor}.{patch}"]
+
+# Comportamento Git
+commit = true
+message = "Bump version: {current_version} -> {new_version}"
+tag = true
+tag_name = "v{new_version}"
+tag_message = "Bump version: {current_version} -> {new_version}"
+push_tag = true
+allow_dirty = false
+
+[tool.bumpversion.parts]
+# Componentes SemVer: todos iniciam e resetam em 0 (correto para SemVer).
+# ATENÇÃO: first_value = 1 no patch faria o patch voltar para 1 ao
+# incrementar a minor (ex.: 0.1.0 -> 0.2.1). Mantido 0.
+major = { first_value = 0 }
+minor = { first_value = 0 }
+patch = { first_value = 0 }
+
+# ============================================================
+# ARQUIVOS PARA ATUALIZAR
+# ============================================================
+# O app/version.py é a fonte da versão exibida no rodapé/login. O bump
+# atualiza o current_version NESTE config e também este arquivo.
+#
+[[tool.bumpversion.files]]
+filename = "app/version.py"
+search = '__version__ = "{current_version}"'
+replace = '__version__ = "{new_version}"'

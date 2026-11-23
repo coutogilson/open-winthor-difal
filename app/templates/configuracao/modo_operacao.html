@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Modo de Operação{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-lg-10 offset-lg-1">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-ativo"></use></svg> Modo de Operação</h4>
+                </div>
+                <div class="card-body">
+
+                    <div class="alert alert-warning">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                        <strong>Atenção:</strong> Modos com <strong>PRODUÇÃO</strong> enviam
+                        guias reais ao Portal GNRE. Use somente com autorização expressa.
+                        O guard de segurança <code>autorizar_envio</code> bloqueia envios
+                        sem autorização explícita.
+                    </div>
+
+                    {# Flags do modo atual para destacar o botão selecionado #}
+                    {% set modo_automatico = modo_atual.value.startswith('AUTOMATICO') %}
+                    {% set modo_manual = modo_atual.value.startswith('MANUAL') %}
+                    {% set modo_producao = modo_atual.value.endswith('PRODUCAO') %}
+                    {% set modo_homologacao = modo_atual.value.endswith('HOMOLOGACAO') %}
+
+                    <div class="text-center mb-4">
+                        <span class="badge badge-lg badge-{{ 'success' if modo_producao else 'danger' }} u-fs-15"
+                             >
+                            {{ modo_atual.value }}
+                        </span>
+                    </div>
+
+                    <div class="row">
+                        <!-- Container PRODUÇÃO (verde) -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-success h-100">
+                                <div class="card-header bg-success text-white text-center">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-empresas"></use></svg> PRODUÇÃO
+                                    <span class="small d-block">Ambiente real — envio efetivo de guias</span>
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <p class="text-muted text-center small">
+                                        URL <code>gnre.pe.gov.br</code> com autorização explícita.
+                                    </p>
+                                    <div class="mt-auto">
+                                        <!-- Automático -->
+                                        <button class="btn {% if modo_automatico and modo_producao %}btn-success active{% else %}btn-outline-success{% endif %} btn-block mb-2"
+                                                onclick="confirmarProducao('AUTOMATICO_PRODUCAO')">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-automacao"></use></svg> Automático
+                                            {% if modo_automatico and modo_producao %}
+                                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                                            {% endif %}
+                                        </button>
+                                        <!-- Manual -->
+                                        <button class="btn {% if modo_manual and modo_producao %}btn-warning text-dark active{% else %}btn-outline-warning text-dark{% endif %} btn-block"
+                                                onclick="confirmarProducao('MANUAL_PRODUCAO')">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-motorista"></use></svg> Manual
+                                            {% if modo_manual and modo_producao %}
+                                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                                            {% endif %}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Container HOMOLOGAÇÃO (vermelho) -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-danger h-100">
+                                <div class="card-header bg-danger text-white text-center">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-teste"></use></svg> HOMOLOGAÇÃO
+                                    <span class="small d-block">Ambiente de testes — sem envio real</span>
+                                </div>
+                                <div class="card-body d-flex flex-column">
+                                    <p class="text-muted text-center small">
+                                        URL <code>testegnre.pe.gov.br</code> — testes e validação.
+                                    </p>
+                                    <div class="mt-auto">
+                                        <!-- Automático -->
+                                        <button class="btn {% if modo_automatico and modo_homologacao %}btn-success active{% else %}btn-outline-success{% endif %} btn-block mb-2"
+                                                onclick="alterarModo('AUTOMATICO_HOMOLOGACAO')">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-automacao"></use></svg> Automático
+                                            {% if modo_automatico and modo_homologacao %}
+                                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                                            {% endif %}
+                                        </button>
+                                        <!-- Manual -->
+                                        <button class="btn {% if modo_manual and modo_homologacao %}btn-warning text-dark active{% else %}btn-outline-warning text-dark{% endif %} btn-block"
+                                                onclick="alterarModo('MANUAL_HOMOLOGACAO')">
+                                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-motorista"></use></svg> Manual
+                                            {% if modo_manual and modo_homologacao %}
+                                                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sucesso"></use></svg>
+                                            {% endif %}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-secondary mt-2">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg> <strong>Legenda:</strong><br><br>
+                        <span class="badge badge-pill badge-success">Automático</span> = execução programada automática<br>
+                        <span class="badge badge-pill badge-warning text-dark">Manual</span> = execução manual<br>
+                        <hr class="border-secondary">
+                        <span class="badge badge-success">Produção</span> = ambiente real<br>
+                        <span class="badge badge-danger">Homologação</span> = ambiente de testes.
+                    </div>
+
+                    <!-- Form oculto para alterar modo -->
+                    <form id="formAlterarModo" method="POST" action="{{ url_for('configuracao.alterar_modo') }}" hidden>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="modo" id="modoInput" value="">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function alterarModo(modo) {
+    document.getElementById('modoInput').value = modo;
+    document.getElementById('formAlterarModo').submit();
+}
+
+function confirmarProducao(modo) {
+    if (confirm('ATENÇÃO: Este modo usa o ambiente de PRODUÇÃO do Portal GNRE. Confirma a alteração?')) {
+        alterarModo(modo);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,417 @@
+{
+  "meta": {
+    "uf": "MA",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:17:42",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      },
+      {
+        "codigo": "07",
+        "descricao": "CONHECIMENTO DE TRANSPORTE RODOVIÁRIO"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": [
+      {
+        "codigo": "79",
+        "descricao": "Açúcar de cana"
+      },
+      {
+        "codigo": "36",
+        "descricao": "Agricultura"
+      },
+      {
+        "codigo": "1",
+        "descricao": "Aguardente"
+      },
+      {
+        "codigo": "48",
+        "descricao": "Álcool Etílico Anidro"
+      },
+      {
+        "codigo": "49",
+        "descricao": "Álcool Etílico Hidratado"
+      },
+      {
+        "codigo": "2",
+        "descricao": "Álcool Etílico Hidratado Combustível (AEHC) e Álcool para fins não-combustíveis"
+      },
+      {
+        "codigo": "3",
+        "descricao": "Aparelhos Celulares e Cartão Inteligente (Smart Cards e SimCard)"
+      },
+      {
+        "codigo": "70",
+        "descricao": "Aquisição de mercadorias de forma não presencial (internet, telemarketing e showroom)"
+      },
+      {
+        "codigo": "43",
+        "descricao": "Artefatos de Uso Doméstico"
+      },
+      {
+        "codigo": "47",
+        "descricao": "Artigos de Papelaria"
+      },
+      {
+        "codigo": "86",
+        "descricao": "Bebidas"
+      },
+      {
+        "codigo": "4",
+        "descricao": "Bebidas Alcoólicas (exceto Cervejas, Chopes e Aguardente)"
+      },
+      {
+        "codigo": "85",
+        "descricao": "Bebidas hidroeletrolíticas (isotônicas) e energéticas, água mineral ou potável e gelo"
+      },
+      {
+        "codigo": "81",
+        "descricao": "Bebidas Quentes"
+      },
+      {
+        "codigo": "40",
+        "descricao": "Bicicletas e Peças"
+      },
+      {
+        "codigo": "50",
+        "descricao": "Biodiesel B100"
+      },
+      {
+        "codigo": "44",
+        "descricao": "Brinquedos"
+      },
+      {
+        "codigo": "71",
+        "descricao": "Café Torrado e moído"
+      },
+      {
+        "codigo": "72",
+        "descricao": "Calçados"
+      },
+      {
+        "codigo": "5",
+        "descricao": "Cervejas, Chopes, Refrigerantes, Água Mineral ou Potável, Bebidas Eletrolíticas (Isotônicas e Energéticas, nbm/sh 2106.90 e 2202.90) e Gelo"
+      },
+      {
+        "codigo": "73",
+        "descricao": "Chocolates e preparações similares"
+      },
+      {
+        "codigo": "6",
+        "descricao": "Cigarros e produtos derivados do fumo"
+      },
+      {
+        "codigo": "7",
+        "descricao": "Cimento"
+      },
+      {
+        "codigo": "8",
+        "descricao": "Combustíveis e Lubrificantes, derivados ou não de petróleo, Alcool Etílico Anidro Combustível (AEAC) e BIODIESEL B100"
+      },
+      {
+        "codigo": "33",
+        "descricao": "Comércio Outros não especificados"
+      },
+      {
+        "codigo": "38",
+        "descricao": "Comunicação"
+      },
+      {
+        "codigo": "59",
+        "descricao": "Coque"
+      },
+      {
+        "codigo": "9",
+        "descricao": "Cosméticos, Perfumaria, Artigos de Higiene Pessoal e de Toucador"
+      },
+      {
+        "codigo": "66",
+        "descricao": "Derivados de petróleo e demais combustíveis e lubrificantes - exceto alcool etílico anidro, alcool etílico hidratado (AEHC) e biodisel - B100"
+      },
+      {
+        "codigo": "10",
+        "descricao": "Discos Fonográficos, Fitas Virgens ou Gravadas e Outros Suportes para Reprodução ou Gravação"
+      },
+      {
+        "codigo": "11",
+        "descricao": "Eletrodomésticos, Eletroeletrônicos e Equipamentos de Informática"
+      },
+      {
+        "codigo": "39",
+        "descricao": "Energia Elétrica"
+      },
+      {
+        "codigo": "87",
+        "descricao": "Energia Elétrica - Recolhimento Consumidores Livres"
+      },
+      {
+        "codigo": "78",
+        "descricao": "Extrato concentrados destinado ao preparo de refrigerantes em máquinas (pré-mix e pós-mix)"
+      },
+      {
+        "codigo": "41",
+        "descricao": "Ferramentas"
+      },
+      {
+        "codigo": "12",
+        "descricao": "Filmes Fotográficos e Cinematográficos e Slides"
+      },
+      {
+        "codigo": "13",
+        "descricao": "Gado e Produtos Resultantes de seu abate"
+      },
+      {
+        "codigo": "63",
+        "descricao": "Gás Liquefeito de Petróleo - GLP"
+      },
+      {
+        "codigo": "62",
+        "descricao": "Gás Natural"
+      },
+      {
+        "codigo": "51",
+        "descricao": "Gasolina A (sem álcool anidro - AEAC)"
+      },
+      {
+        "codigo": "52",
+        "descricao": "Gasolina C (com álcool anidro - AEAC)"
+      },
+      {
+        "codigo": "53",
+        "descricao": "Gasolina de Aviação"
+      },
+      {
+        "codigo": "84",
+        "descricao": "ICMS Complementar Conv. 110/2007"
+      },
+      {
+        "codigo": "34",
+        "descricao": "Indústria não especificados"
+      },
+      {
+        "codigo": "42",
+        "descricao": "Instrumentos Musicais"
+      },
+      {
+        "codigo": "74",
+        "descricao": "Iogurte"
+      },
+      {
+        "codigo": "77",
+        "descricao": "Ladrilhos, placas p/pavimentação, cubos, pastilhas e azulejos"
+      },
+      {
+        "codigo": "14",
+        "descricao": "Lâminas de Barbear, Aparelhos de Barbear e Isqueiros de Bolso a Gás não recarregáveis"
+      },
+      {
+        "codigo": "15",
+        "descricao": "Lâmpadas Elétricas e Eletrônicas, Reatores e Starters"
+      },
+      {
+        "codigo": "64",
+        "descricao": "Lubrificantes"
+      },
+      {
+        "codigo": "75",
+        "descricao": "Luvas Cirúrgicas e Luvas de Procedimentos"
+      },
+      {
+        "codigo": "45",
+        "descricao": "Máquinas e Aparelhos Mecânicos, Elétricos, Eletromecânicos e Automáticos"
+      },
+      {
+        "codigo": "16",
+        "descricao": "Marketing Porta-a-Porta"
+      },
+      {
+        "codigo": "17",
+        "descricao": "Massas Alimentícias, Biscoitos, Bolachas, Bolos, Pães, e outros derivados da farinha de trigo"
+      },
+      {
+        "codigo": "18",
+        "descricao": "Materiais de Construção, Acabamentos, Bricolagens ou Adornos"
+      },
+      {
+        "codigo": "19",
+        "descricao": "Materiais de Limpeza"
+      },
+      {
+        "codigo": "46",
+        "descricao": "Material Elétrico"
+      },
+      {
+        "codigo": "69",
+        "descricao": "Motocicletas e ciclomotores"
+      },
+      {
+        "codigo": "60",
+        "descricao": "Óleo Combustível"
+      },
+      {
+        "codigo": "61",
+        "descricao": "Óleo de Xisto"
+      },
+      {
+        "codigo": "54",
+        "descricao": "Óleo Diesel A (sem biodiesel - B100)"
+      },
+      {
+        "codigo": "55",
+        "descricao": "Óleo Diesel B (sem biodiesel - B100)"
+      },
+      {
+        "codigo": "89",
+        "descricao": "Outros"
+      },
+      {
+        "codigo": "65",
+        "descricao": "Outros Produtos do Convênio ICMS 110/2007 (Aditivos, fluídos, aguarrás, etc)"
+      },
+      {
+        "codigo": "90",
+        "descricao": "Peças, Partes e Acessórios para Veículos Automotores"
+      },
+      {
+        "codigo": "20",
+        "descricao": "Peças, Partes, Componentes, Acessórios e demais produtos para Autopropulsados"
+      },
+      {
+        "codigo": "35",
+        "descricao": "Pecuária"
+      },
+      {
+        "codigo": "21",
+        "descricao": "Pilhas, Baterias Elétricas e Acumuladores Elétricos"
+      },
+      {
+        "codigo": "22",
+        "descricao": "Pneumáticos, Câmaras de ar e Protetores"
+      },
+      {
+        "codigo": "68",
+        "descricao": "Produtos alimentícios"
+      },
+      {
+        "codigo": "58",
+        "descricao": "Produtos Asfálticos"
+      },
+      {
+        "codigo": "76",
+        "descricao": "Produtos Cerâmicos de uso na construção civil (utilizando argila ou barro cozido)"
+      },
+      {
+        "codigo": "23",
+        "descricao": "Produtos Farmacêuticos"
+      },
+      {
+        "codigo": "83",
+        "descricao": "Provisionamento conforme conv. 110/2007"
+      },
+      {
+        "codigo": "56",
+        "descricao": "Querosene de Aviação"
+      },
+      {
+        "codigo": "57",
+        "descricao": "Querosene Iluminante"
+      },
+      {
+        "codigo": "24",
+        "descricao": "Rações tipo pet para animais domésticos"
+      },
+      {
+        "codigo": "80",
+        "descricao": "Salgados Industrializados"
+      },
+      {
+        "codigo": "25",
+        "descricao": "Sorvetes e Preparados para fabricação de sorvete em máquina"
+      },
+      {
+        "codigo": "26",
+        "descricao": "Suportes Elásticos para cama, Colchões (inclusive Box), Travesseiros e Pillows"
+      },
+      {
+        "codigo": "82",
+        "descricao": "Telecomunicações"
+      },
+      {
+        "codigo": "32",
+        "descricao": "Telhas, cumeeira e caixas d agua de cimento, amianto, fibrocimento, polietilieno e fibra de vidro, inclusive suas tampas"
+      },
+      {
+        "codigo": "27",
+        "descricao": "Tintas, Vernizes e outras mercadorias da indústria química"
+      },
+      {
+        "codigo": "37",
+        "descricao": "Transporte"
+      },
+      {
+        "codigo": "28",
+        "descricao": "Trigo, Farinha de Trigo e Mistura de Farinha de Trigo"
+      },
+      {
+        "codigo": "29",
+        "descricao": "Veículos Automotores Novos de 4 rodas"
+      },
+      {
+        "codigo": "30",
+        "descricao": "Veículos Automotores Novos Faturamento Direto para o Consumidor"
+      },
+      {
+        "codigo": "31",
+        "descricao": "Veículos de Duas Rodas Motorizados"
+      },
+      {
+        "codigo": "88",
+        "descricao": "Veículos e Pneumáticos"
+      }
+    ]
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorMinimoGuia": 10.00,
+  "valorExigido": "A",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "94",
+      "titulo": "Chave de Acesso da NFe ou do CTe/CTE-OS",
+      "tipo": "T",
+      "obrigatorio": "S"
+    }
+  ],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0",
+    "1"
+  ]
+}

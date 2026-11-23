@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WinGNRE - {% block title %}Início{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="alternate icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    {# Ícones: biblioteca de ícones do design system, sprite embutido no corpo.
+       O Font Awesome saiu em 28/11/2026 — era uma segunda família, com peso
+       visual próprio, contra a regra de uma família só. #}
+    {# Ordem de propósito: tokens (valores) → estrutura (app.css) → marca
+       (marca.css). A marca por último é o que faz ela vencer o Bootstrap sem
+       `!important` espalhado. #}
+    <link href="{{ url_for('static', filename='css/tokens.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/marca.css') }}" rel="stylesheet">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% include '_parciais/sprite.svg' %}
+{# A tela de entrada deixou de ser um caso especial deste shell: ela tem
+   template próprio (`auth/login.html`), sem Bootstrap e sem Font Awesome porque
+   é uma página que precisa abrir sozinha. O bloco "layout isolado para o login"
+   que ficava aqui virou código morto e foi removido. #}
+{% set endpoints_ativos = request.endpoint or '' %}
+<div class="app-wrapper">
+        <!-- Sidebar -->
+        <aside class="app-sidebar" id="appSidebar">
+            <a class="sidebar-brand" href="/">
+                <span class="brand-icon brand-icon--texto" aria-hidden="true">WG</span>
+                <span class="brand-text">
+                    <span class="brand-name">WinGNRE</span>
+                    <span class="brand-subtitle">DIFAL e FCP</span>
+                </span>
+            </a>
+            <nav class="sidebar-nav">
+                <div class="nav-section">Menu</div>
+                <a class="nav-link {% if endpoints_ativos.startswith('dashboard') %}active{% endif %}" href="/">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-painel"></use></svg> Dashboard
+                </a>
+                <a class="nav-link {% if endpoints_ativos.startswith('notas') or endpoints_ativos.startswith('guias') %}active{% endif %}" href="/notas/">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-documento"></use></svg> Notas
+                </a>
+                <a class="nav-link {% if endpoints_ativos.startswith('integracao') %}active{% endif %}" href="/integracao/">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-configuracoes"></use></svg> Integração
+                </a>
+                <a class="nav-link {% if endpoints_ativos.startswith('configuracao') %}active{% endif %}" href="/configuracao/">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-ajustes"></use></svg> Configurações
+                </a>
+            </nav>
+            {% if usuario_atual() %}
+            <div class="sidebar-user">
+                <div class="user-name">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-usuario"></use></svg>
+                    {{ usuario_atual().nome or usuario_atual().usuariodb }}
+                </div>
+                {% if usuario_atual().matricula %}
+                <div class="user-meta">Matrícula {{ usuario_atual().matricula }}</div>
+                {% endif %}
+                <div class="user-meta text-muted">v{{ app_version }}</div>
+{# Sair é POST com CSRF: com GET, qualquer site derrubaria a sessão com uma simples requisição de imagem. #}
+                <form method="POST" action="{{ url_for('auth.logout') }}" class="mt-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-light btn-sm btn-block">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-sair"></use></svg> Sair
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </aside>
+
+        <!-- Overlay para mobile -->
+        <div class="sidebar-backdrop d-lg-none" id="sidebarBackdrop"></div>
+
+        <!-- Conteúdo principal -->
+        <div class="app-main">
+            <header class="app-topbar">
+                <button class="topbar-toggle d-lg-none" id="sidebarToggle" aria-label="Abrir menu">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-menu"></use></svg>
+                </button>
+                <h5 class="topbar-title">{% block page_title %}{% endblock %}</h5>
+                {% if usuario_atual() %}
+                <div class="topbar-user">
+                    <span class="avatar">{{ (usuario_atual().nome or usuario_atual().usuariodb or '?')[0]|upper }}</span>
+                    <span class="d-none d-sm-inline">{{ usuario_atual().nome or usuario_atual().usuariodb }}</span>
+                </div>
+                {% endif %}
+            </header>
+
+            <main class="app-content">
+                <div class="flash-container">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="close" data-dismiss="alert">&times;</button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                </div>
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+</div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Envia o token CSRF em todas as requisições AJAX (jQuery)
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                var token = $('meta[name="csrf-token"]').attr('content');
+                if (!token) return;
+                var postMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+                if (typeof settings.type !== 'string' || postMethods.indexOf(settings.type.toUpperCase()) !== -1) {
+                    xhr.setRequestHeader('X-CSRFToken', token);
+                }
+            }
+        });
+    </script>
+    <script>
+        (function () {
+            var sidebar = document.getElementById('appSidebar');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            var toggle = document.getElementById('sidebarToggle');
+
+            function abrir() {
+                sidebar.classList.add('open');
+                if (backdrop) backdrop.style.display = 'block';
+            }
+
+            function fechar() {
+                sidebar.classList.remove('open');
+                if (backdrop) backdrop.style.display = 'none';
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', function () {
+                    if (sidebar.classList.contains('open')) {
+                        fechar();
+                    } else {
+                        abrir();
+                    }
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', fechar);
+            }
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

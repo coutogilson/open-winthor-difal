@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Guia GNRE - {{ guia.uf_favorecida }}{% endblock %}
+
+{% block extra_css %}
+<link href="{{ url_for('static', filename='css/gnre_boleto.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+{% from "guias/_guia_boleto.html" import render_guia_boleto %}
+
+<div class="gnre-boleto-wrap">
+    {{ render_guia_boleto(
+        guia, nota, emitente, destinatario, periodo_ref, barcode_data_uri,
+        fmt_cnpj_cpf, fmt_ie, fmt_telefone, paga=(guia.status == 'PAGA'),
+        qrcode_data_uri=qrcode_data_uri,
+        notas_multi=notas_multi, eh_multi=eh_multi, total_notas=total_notas
+    ) }}
+
+    <!-- Barra de ações -->
+    <div class="gnre-acoes">
+        <button class="btn btn-primary" onclick="window.print()">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-imprimir"></use></svg> Imprimir
+        </button>
+        <button class="btn btn-info" onclick="copiarLinhaDigitavel()">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-copiar"></use></svg> Copiar Linha
+        </button>
+        <a href="{{ url_for('notas.listar') }}{{ '?' ~ voltar if voltar else '' }}" class="btn btn-secondary"
+           id="btn-voltar-notas">
+            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-seta-voltar"></use></svg> Voltar às notas
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 18/08/2026: botão "Voltar às notas" com fallback inteligente.
+// - Se "voltar" (filtros da tela /notas) vier preenchido → navega para
+//   /notas?<filtros> (restaura a listagem como estava).
+// - Se vazio e o acesso anterior foi /notas ou /guias → usa history.back()
+//   (retorna exatamente à página/filtros anteriores, sem reload).
+// - Caso contrário (acesso externo/direto) → /notas (href padrão).
+document.getElementById('btn-voltar-notas').addEventListener('click', function (e) {
+    {% if not voltar %}
+    var ref = document.referrer || '';
+    if (ref) {
+        var a = document.createElement('a');
+        a.href = ref;
+        var path = a.pathname || '';
+        if (path.indexOf('/notas') === 0 || path.indexOf('/guias') === 0) {
+            e.preventDefault();
+            history.back();
+        }
+    }
+    {% endif %}
+});
+
+function copiarLinhaDigitavel() {
+    const linha = "{{ guia.linha_digitavel or '' }}";
+    if (!linha) {
+        alert('Linha digitável não disponível');
+        return;
+    }
+    navigator.clipboard.writeText(linha).then(() => {
+        alert('Linha digitável copiada!');
+    });
+}
+</script>
+{% endblock %}

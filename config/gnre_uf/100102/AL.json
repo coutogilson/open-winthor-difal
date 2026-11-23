@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "uf": "AL",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-11-10T13:56:44",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "22",
+        "descricao": "CHAVE DA NFe"
+      },
+      {
+        "codigo": "23",
+        "descricao": "CHAVE DO CTe/CTe-OS"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "65",
+      "titulo": "Informação Complementar",
+      "tipo": "T",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "S",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0",
+    "2"
+  ]
+}

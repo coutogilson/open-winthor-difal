@@ -1,0 +1,58 @@
+{# Modal de confirmação de agrupamento multi-documentos (tipoGnre=1)
+   UFs com valor mínimo (ex.: MA R$ 10,00): notas abaixo do mínimo são
+   agrupadas em UMA guia consolidada. Exibido quando /notas/integrar-lote
+   retorna precisa_agrupamento_ma=true (dry run). #}
+<div class="modal fade" id="agrupamentoMAModal" tabindex="-1" role="dialog"
+     aria-labelledby="agrupamentoMAModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="agrupamentoMAModalLabel">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-camadas"></use></svg> Confirmar agrupamento de guias
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    As notas abaixo possuem valor <strong>abaixo do mínimo</strong> exigido
+                    pela UF de destino. O portal GNRE rejeita guias individuais abaixo desse
+                    valor (erro 700).
+                </p>
+                <p class="mb-3">
+                    Ao confirmar, o sistema <strong>agrupa as notas em uma única guia
+                    consolidada</strong> (padrão <code>tipoGnre=1</code> — Múltiplos
+                    Documentos de Origem), quando a soma atinge o mínimo. Notas
+                    <strong>acima do mínimo</strong> da mesma UF/filial/período também
+                    entram na consolidação. Notas que continuarem abaixo do mínimo ficam
+                    <strong>reservadas</strong> (aguardando acúmulo automático).
+                </p>
+                <div class="alert alert-info py-2 px-3 mb-3" id="agrupamentoMAInfo">
+                    Carregando notas abaixo do mínimo...
+                </div>
+                <div class="table-responsive u-rolagem-280">
+                    <table class="table table-sm table-striped mb-0" id="tabela-notas-agrupamento">
+                        <thead>
+                            <tr>
+                                <th>Nota</th>
+                                <th>UF</th>
+                                <th>Valor DIFAL</th>
+                                <th>Mínimo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agrupamentoMABody">
+                            <!-- preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-info" id="btn-agrupar-confirmar">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-camadas"></use></svg> Agrupar e emitir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

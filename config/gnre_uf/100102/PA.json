@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "uf": "PA",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:48:30",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      },
+      {
+        "codigo": "21",
+        "descricao": "CONHECIMENTO DE TRANSPORTE"
+      },
+      {
+        "codigo": "01",
+        "descricao": "NOTA FISCAL AVULSA"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "A",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "100",
+      "titulo": "Chave de Acesso do CTe/CTE-OS",
+      "tipo": "T",
+      "obrigatorio": "N"
+    },
+    {
+      "codigo": "101",
+      "titulo": "Chave de Acesso da NFe",
+      "tipo": "T",
+      "obrigatorio": "N"
+    },
+    {
+      "codigo": "66",
+      "titulo": "INFORMAÇÕES COMPLEMENTARES",
+      "tipo": "T",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

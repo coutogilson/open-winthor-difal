@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "uf": "RJ",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:19:12",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "24",
+        "descricao": "CHAVE DO DFe"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": [
+      {
+        "codigo": "86",
+        "descricao": "Bebidas"
+      },
+      {
+        "codigo": "6",
+        "descricao": "Cigarros e produtos derivados do fumo"
+      },
+      {
+        "codigo": "7",
+        "descricao": "Cimento"
+      },
+      {
+        "codigo": "87",
+        "descricao": "Energia Elétrica - Recolhimento Consumidores Livres"
+      },
+      {
+        "codigo": "16",
+        "descricao": "Marketing Porta-a-Porta"
+      },
+      {
+        "codigo": "18",
+        "descricao": "Materiais de Construção, Acabamentos, Bricolagens ou Adornos"
+      },
+      {
+        "codigo": "19",
+        "descricao": "Materiais de Limpeza"
+      },
+      {
+        "codigo": "89",
+        "descricao": "Outros"
+      },
+      {
+        "codigo": "90",
+        "descricao": "Peças, Partes e Acessórios para Veículos Automotores"
+      },
+      {
+        "codigo": "68",
+        "descricao": "Produtos alimentícios"
+      },
+      {
+        "codigo": "23",
+        "descricao": "Produtos Farmacêuticos"
+      },
+      {
+        "codigo": "27",
+        "descricao": "Tintas, Vernizes e outras mercadorias da indústria química"
+      }
+    ]
+  },
+  "referencia": {
+    "exigido": "N",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "N",
+  "valorFecp": "S",
+  "valorExigido": "PO",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "117",
+      "titulo": "Data de Emissão",
+      "tipo": "D",
+      "obrigatorio": "S"
+    },
+    {
+      "codigo": "118",
+      "titulo": "Informações complementares",
+      "tipo": "T",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "S",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0",
+    "1",
+    "2"
+  ]
+}

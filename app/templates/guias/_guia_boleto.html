@@ -1,0 +1,257 @@
+{% macro render_guia_boleto(guia, nota, emitente, destinatario, periodo_ref, barcode_data_uri, fmt_cnpj_cpf, fmt_ie, fmt_telefone, paga=False, qrcode_data_uri=None, notas_multi=None, eh_multi=False, total_notas=0) %}
+{# ============================================================
+   GUIA GNRE — 1 via em 1 folha A4 (macro reutilizável)
+   Usada em /guias/codigo-barras (guia individual) e
+   /guias/imprimir (impressão em lote).
+
+   25/08/2026 — ajustes:
+   - REMOVIDA a 2ª via (banco/contribuinte): pagamentos hoje são feitos
+     pela internet; a via única libera espaço no A4.
+   - NOVA seção "Notas Vinculadas": guia consolidada (tipoGnre=1) lista
+     TODAS as notas do grupo (nº, emissão, valor NF, DIFAL, FCP).
+   ============================================================ #}
+<div class="gnre-boleto">
+    {# 18/08/2026: carimbo diagonal "PAGO" (apenas guias com status PAGA)
+       — evita duplicidade de pagamento na via impressa. #}
+    {% if paga %}<div class="gnre-carimbo-pago">PAGO</div>{% endif %}
+
+    <!-- Cabeçalho -->
+    <div class="gnre-header">
+        <div class="title">Guia Nacional de Recolhimento<br>de Tributos Estaduais - GNRE</div>
+        <div class="uf-box">
+            {{ guia.uf_favorecida or '--' }}<small>UF</small>
+        </div>
+    </div>
+
+    <!-- Dados do Contribuinte Emitente (pagador) -->
+    <div class="gnre-emitente">
+        <span class="sec-title">Dados do Contribuinte Emitente</span>
+        <div>
+            <span class="nome">{{ emitente.razao_social if emitente else (nota.cliente if nota else '') }}</span>
+            <span class="doc">
+                CNPJ/CPF/Insc. Est.:
+                {% if emitente and (emitente.cnpj or emitente.ie) %}
+                    {{ fmt_cnpj_cpf(emitente.cnpj) if emitente.cnpj else '' }}{% if emitente.cnpj and emitente.ie %} / {% endif %}{{ emitente.ie if emitente.ie else '' }}
+                {% else %}
+                    —
+                {% endif %}
+            </span>
+        </div>
+        <div class="endereco-linha">
+            Endereço: {{ emitente.endereco if emitente and emitente.endereco else '—' }}
+        </div>
+        <div>
+            Município: {{ emitente.municipio if emitente and emitente.municipio else '—' }}
+            <span class="u-ml-4">CEP: {{ emitente.cep if emitente and emitente.cep else '—' }}</span>
+            <span class="u-ml-4">UF: {{ emitente.uf if emitente and emitente.uf else '—' }}</span>
+            <span class="u-ml-4">Telefone: {{ fmt_telefone(emitente.telefone) if emitente and emitente.telefone else '—' }}</span>
+        </div>
+    </div>
+
+    <!-- Dados do Destinatário -->
+    <div class="gnre-secao">
+        <span class="sec-title">Dados do Destinatário</span>
+        <div class="gnre-grid">
+            <div class="gnre-cell u-flex-2">
+                <span class="label">Nome / Razão Social</span>
+                <span class="value normal">{{ destinatario.nome if destinatario and destinatario.nome else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">CPF/CNPJ/Insc. Est.</span>
+                <span class="value normal">
+                    {% if destinatario and (destinatario.cnpj or destinatario.ie) %}
+                        {{ fmt_cnpj_cpf(destinatario.cnpj) if destinatario.cnpj else '' }}{% if destinatario.cnpj and destinatario.ie %} / {% endif %}{{ destinatario.ie if destinatario.ie else '' }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Município</span>
+                <span class="value normal">{{ destinatario.municipio if destinatario and destinatario.municipio else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-f0-42">
+                <span class="label">UF</span>
+                <span class="value normal">{{ destinatario.uf if destinatario and destinatario.uf else '—' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Identificação da guia -->
+    <div class="gnre-secao">
+        <span class="sec-title">Identificação</span>
+        <div class="gnre-grid">
+            <div class="gnre-cell u-flex-1">
+                <span class="label">UF Favorecida</span>
+                <span class="value">{{ guia.uf_favorecida or '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Código da Receita</span>
+                <span class="value">{{ guia.codigo_receita or '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Nº de Controle</span>
+                <span class="value">{{ guia.numero_controle or '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Data de Vencimento</span>
+                <span class="value">{{ guia.data_vencimento.strftime('%d/%m/%Y') if guia.data_vencimento else '—' }}</span>
+            </div>
+        </div>
+        <div class="gnre-grid">
+            <div class="gnre-cell u-flex-2">
+                <span class="label">Nº Documento de Origem</span>
+                {% if eh_multi %}
+                {# Guia consolidada: cada item tem seu próprio documentoOrigem
+                   (listados na seção "Notas Vinculadas"). #}
+                <span class="value normal">Múltiplos documentos ({{ total_notas }})</span>
+                {% else %}
+                <span class="value normal">{{ nota.chave_nfe if nota and nota.chave_nfe else '—' }}</span>
+                {% endif %}
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Período de Referência</span>
+                <span class="value">{{ periodo_ref or '—' }}</span>
+            </div>
+            <div class="gnre-cell u-f0-80">
+                <span class="label">Parcela</span>
+                <span class="value">1/1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notas vinculadas (guia simples = 1; guia consolidada tipoGnre=1 = N) -->
+    <div class="gnre-secao">
+        <span class="sec-title">Notas Vinculadas{% if eh_multi and total_notas %} ({{ total_notas }}){% endif %}</span>
+        {% if notas_multi %}
+        <table class="gnre-notas-table">
+            <thead>
+                <tr>
+                    <th>Nº da Nota</th>
+                    <th>Emissão</th>
+                    <th>Valor NF</th>
+                    <th>DIFAL</th>
+                    <th>FCP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in notas_multi %}
+                <tr class="{{ 'ancora' if item.is_ancora and eh_multi else '' }}">
+                    <td class="nota"><span class="nota-num">{{ item.numnota }}{% if item.is_ancora and eh_multi %} *{% endif %}</span></td>
+                    <td>{{ item.data_emissao }}</td>
+                    <td>{{ item.valor_total|brl }}</td>
+                    <td>{{ item.valor_difal_total|brl }}</td>
+                    <td>{{ item.valor_fcp_total|brl }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if eh_multi %}
+        <div class="gnre-notas-obs">* Nota âncora — notas agrupadas para pagamento.</div>
+        {% endif %}
+        {% else %}
+        <div class="gnre-grid">
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Nº da Nota</span>
+                <span class="value nota-destaque">{{ nota.numnota if nota and nota.numnota else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Série</span>
+                <span class="value">{{ nota.especie if nota and nota.especie else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Data de Emissão</span>
+                <span class="value">{{ nota.data_emissao.strftime('%d/%m/%Y') if nota and nota.data_emissao else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-flex-1">
+                <span class="label">Valor Total da Nota</span>
+                <span class="value">{{ (nota.valor_total|brl) if nota and nota.valor_total is not none else '—' }}</span>
+            </div>
+            <div class="gnre-cell u-f0-60">
+                <span class="label">Filial</span>
+                <span class="value">{{ nota.codfilial if nota and nota.codfilial else '—' }}</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Quadro de Valores -->
+    <div class="gnre-secao">
+        <span class="sec-title">Recolhimento</span>
+        <div class="gnre-valores">
+            <div class="col">
+                <span class="label">Valor Principal</span>
+                <span class="value">{{ guia.valor_principal|brl }}</span>
+            </div>
+            <div class="col">
+                <span class="label">Atualização Monetária</span>
+                <span class="value">R$ 0,00</span>
+            </div>
+            <div class="col">
+                <span class="label">Multa</span>
+                <span class="value">{{ guia.valor_multa|brl }}</span>
+            </div>
+            <div class="col">
+                <span class="label">Juros</span>
+                <span class="value">{{ guia.valor_juros|brl }}</span>
+            </div>
+            <div class="col total">
+                <span class="label">Total a Recolher</span>
+                <span class="value">{{ guia.valor_total|brl }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Código de barras + linha digitável -->
+    <div class="gnre-barcode-area">
+        <div class="barcode-box">
+            {% if barcode_data_uri %}
+            <img src="{{ barcode_data_uri }}" alt="Código de barras GNRE">
+            {% else %}
+            <div class="codigo-barras-num u-fraco">Código de barras indisponível para impressão</div>
+            {% endif %}
+            <div class="linha-digitalvel">{{ guia.linha_digitavel or '—' }}</div>
+        </div>
+        <div class="gnre-pix">
+            <span class="label">QR Code PIX</span>
+            {% if qrcode_data_uri %}
+            <img src="{{ qrcode_data_uri }}" alt="QR Code PIX" class="qrcode-img">
+            {% else %}
+            <div class="pix-copia-cola">UF não emite QR Code PIX.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if guia.qrcode_payload %}
+    <!-- Chave PIX (copia-e-cola) em largura total — mantém o campo de
+         observação dentro da área de impressão. -->
+    <div class="gnre-pix-full">{{ guia.qrcode_payload }}</div>
+    {% endif %}
+
+    <!-- Informações complementares -->
+    <div class="gnre-complementares">
+        <div>
+            <b>Chave DF-e:</b>
+            {% if eh_multi %}
+            <span class="chave">— (múltiplos documentos de origem)</span>
+            {% else %}
+            <span class="chave">{{ nota.chave_nfe if nota and nota.chave_nfe else '—' }}</span>
+            {% endif %}
+        </div>
+        <div>
+            <b>ICMS:</b> Valor total = {{ guia.valor_principal|brl }}
+            &nbsp;|&nbsp;
+            <b>FECP:</b> Valor total = {{ guia.valor_fecp|brl }}
+        </div>
+        {% if guia.numero_controle %}
+        <div><b>Nosso Número:</b> {{ guia.numero_controle }}</div>
+        {% endif %}
+    </div>
+
+    <!-- Rodapé -->
+    <div class="gnre-rodape">
+        <span class="valido">Documento Válido para pagamento</span>
+        <span class="via">Via única — pagamento via internet</span>
+    </div>
+</div>
+{% endmacro %}

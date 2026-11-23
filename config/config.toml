@@ -1,0 +1,111 @@
+# ============================================================================
+# config/config.toml — configuração NÃO-SENSÍVEL (versionável).
+# Segredos e credenciais ficam no .env. A precedência de carregamento é:
+#   .env  >  config/secrets.toml  >  este arquivo  >  padrões do código
+#
+# O arquivo é lido no start do processo: mudanças aqui exigem reiniciar o app.
+# Vários parâmetros podem ser ajustados pela tela /configuracao/parametros
+# (ficam gravados no banco e têm precedência sobre este arquivo).
+# ============================================================================
+
+[app]
+name = "WinGNRE — DIFAL e FCP"
+debug = false
+
+[database]
+sqlite_path = "data/gnre_integration.db"
+
+[oracle]
+# Host/porta/service/usuário/senha vêm do .env. Aqui só o tamanho do pool.
+pool_min = 2
+pool_max = 5
+
+[gnre]
+# Conta de receita padrão do DIFAL (campo c02_receita)
+receita_padrao = "100102"
+# Tipo de documento de origem. 24 = Chave do DFe (padrão); 01 = NF-e.
+tipo_documento_origem = "24"
+# Dias para o vencimento da guia a partir da DATA ATUAL (0 = hoje)
+dias_vencimento = 0
+# UFs em que o período de referência (<referencia>) é o mês/ano do VENCIMENTO,
+# e não o da data de emissão da nota. A SEFAZ-SE rejeita com erro 700 quando
+# os dois divergem (verificado em produção em 23/10/2026).
+ufs_referencia_vencimento = ["SE"]
+receitas_possiveis = [
+    "100013", "100021", "100030", "100048", "100056",
+    "100080", "100099", "100102", "100110", "500011"
+]
+
+# ---------------------------------------------------------------------------
+# TRAVA DE SEGURANÇA DO ENVIO AO WEBSERVICE
+# ---------------------------------------------------------------------------
+# Com false, o envio ao portal é BLOQUEADO (o guard recusa e a tela mostra o
+# motivo). É o padrão deste projeto: ligar só depois de validar a configuração
+# no ambiente de HOMOLOGAÇÃO. Em produção, ligue apenas quando tiver certeza
+# de que as notas e o certificado são os corretos — cada guia emitida é real e
+# gera obrigação de pagamento.
+autorizar_envio_homologacao = false
+autorizar_envio_producao = false
+
+# Reconsulta de guias com recibo (protocolo GNRE).
+# automatica = false → reconsulta apenas pelo botão "Reconsultar" na tela /notas.
+reconsulta_automatica = true
+# Intervalo do job automático em SEGUNDOS (o portal pede ~30s entre envio e
+# consulta; o manual v2.15 define o mínimo de 30s).
+reconsulta_intervalo_segundos = 30
+# Teto de reconsultas automáticas por guia antes de cancelar e reemitir.
+reconsulta_max_tentativas = 20
+reconsulta_intervalo_por_guia_segundos = 30
+# Teto de guias por lote no envio agrupado (divisão automática por UF + teto).
+lote_max_guias = 10
+# Verificação SSL/TLS do webservice. Em PRODUÇÃO deve ser sempre true.
+verificar_ssl_homologacao = false
+verificar_ssl_producao = true
+
+[certificados_filiais]
+# Certificado por filial (múltiplos CNPJ). Formato:
+#   "CNPJ_FILIAL_SOMENTE_NUMEROS" = "config/certificados/filial1.pfx"
+# Vazio = usa o CERTIFICADO_PATH do .env.
+
+# ---------------------------------------------------------------------------
+# Segurança — rate limit de login (anti força-bruta por IP)
+# ---------------------------------------------------------------------------
+[security]
+login_max_tentativas = 5
+login_janela_segundos = 900
+login_bloqueio_segundos = 900
+
+[scheduler]
+timezone = "America/Sao_Paulo"
+# Intervalo (MINUTOS) do job de integração automática. A reconsulta de
+# protocolos GNRE tem regra própria ([gnre] reconsulta_*) e não usa este valor.
+integracao_intervalo_minutos = 5
+
+[filiais]
+# Códigos de filial do Winthor (CODFILIAL) que a integração processa.
+# VAZIO (padrão) = TODAS as filiais do ERP: o cache local (filiais_dados) manda
+# e o Oracle só é consultado quando o cache está vazio. A seleção salva em
+# /configuracao/filiais tem prioridade sobre este valor.
+codigos = []
+
+[integracao]
+# UFs que NÃO usam o portal nacional GNRE (têm sistema próprio). Para elas, a
+# nota é importada do Oracle e lançada direto no PCLANC.
+ufs_sem_gnre = ["ES", "SP"]
+# Janela (dias) da verificação de notas canceladas no Winthor (PCNFSAID).
+cancelamentos_janela_dias = 15
+
+# UFs em que o FCP (FECOEP) NÃO é emitido junto com a GNRE de DIFAL: o FCP
+# deve ser emitido no portal da própria UF. A tela /notas mostra o link e a
+# receita para emissão manual.
+[integracao.fcp_separado.AL]
+link = "https://portal-dar.sefaz.al.gov.br/#/emissao/sefaz"
+tipo_receita = "FECOEP"
+codigo_receita = "50067-4"
+
+[fornecedores_uf]
+# Conta contábil e histórico usados no lançamento do DIFAL no PCLANC.
+# O fornecedor de cada SEFAZ é vinculado pelo CNPJ na tela
+# /configuracao/fornecedores — o vínculo vive no banco, não aqui.
+codconta_padrao = "100018"
+historico_padrao = "DIFAL - ICMS Diferencial de Aliquota"

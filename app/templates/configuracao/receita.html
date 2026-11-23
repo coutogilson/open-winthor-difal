@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Conta de Receita GNRE{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-valor"></use></svg> Conta de Receita Padrão (GNRE)</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+                        <strong>O que é?</strong> A conta de receita é o campo
+                        <code>c02_receita</code> (v1.00) ou <code>item/receita</code>
+                        (v2.00) enviado ao Portal GNRE. A receita <strong>100102</strong>
+                        (Consumidor Final Não Contribuinte Outra UF por Operação) é o
+                        padrão para DIFAL.
+                    </div>
+
+                    <form method="POST" action="{{ url_for('configuracao.configurar_receita') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <label for="receita">Conta de Receita Padrão</label>
+                            <select class="form-control form-control-lg" id="receita" name="receita" required>
+                                {% for codigo, descricao in contas_receita %}
+                                <option value="{{ codigo }}" {% if receita_atual == codigo %}selected{% endif %}>
+                                    {{ codigo }} - {{ descricao }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="alert alert-warning mt-3">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                            A alteração da receita padrão afeta as próximas guias geradas.
+                            Guias já emitidas não são alteradas.
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg btn-block">
+                            <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-salvar"></use></svg> Salvar Receita Padrão
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

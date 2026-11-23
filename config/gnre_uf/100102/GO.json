@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "uf": "GO",
+    "contaReceita": "100102",
+    "fonte": "GnreConfigUF_producao",
+    "gerado_em": "2026-08-10T12:48:30",
+    "disponivel": true,
+    "integracao": "gnre_nacional"
+  },
+  "documentoOrigem": {
+    "exigido": "S",
+    "tipos": [
+      {
+        "codigo": "10",
+        "descricao": "NOTA FISCAL"
+      },
+      {
+        "codigo": "07",
+        "descricao": "CONHECIMENTO DE TRANSPORTE RODOVIÁRIO"
+      }
+    ]
+  },
+  "detalhamentoReceita": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "produto": {
+    "exigido": "N",
+    "codigos": []
+  },
+  "referencia": {
+    "exigido": "S",
+    "periodos": [],
+    "parcela": "N"
+  },
+  "dataVencimento": "S",
+  "dataPagamento": "S",
+  "convenio": "S",
+  "valorFecp": "N",
+  "valorExigido": "P",
+  "contribuinteDestinatario": "S",
+  "camposAdicionais": [
+    {
+      "codigo": "102",
+      "titulo": "Chave de Acesso da NFe ou do CTe/CTE-OS",
+      "tipo": "T",
+      "obrigatorio": "S"
+    },
+    {
+      "codigo": "10",
+      "titulo": "Informações complementares 1",
+      "tipo": "T",
+      "obrigatorio": "N"
+    },
+    {
+      "codigo": "60",
+      "titulo": "Informações complementares 2",
+      "tipo": "T",
+      "obrigatorio": "N"
+    }
+  ],
+  "aceitaPgPix": "N",
+  "enderecoObr": {
+    "emitCnpj": "S",
+    "emitCpf": "S"
+  },
+  "tiposGnre": [
+    "0"
+  ]
+}

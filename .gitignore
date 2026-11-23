@@ -1,0 +1,42 @@
+# Credenciais e segredos — NUNCA versionar
+.env
+config/secrets.toml
+
+# Certificado digital (A1/A3) e chaves
+config/certificados/*.pfx
+config/certificados/*.pem
+config/certificados/*.cer
+config/certificados/*.key
+
+# Dados e artefatos de execução
+data/
+logs/
+instance/
+temp/
+*.db
+*.db-shm
+*.db-wal
+config/modo_operacao.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE / sistema operacional
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# Artefatos de agente/IA (sessões, memória) — nunca versionar
+.dsh-meow/
+.dsh/
+dist/

@@ -1,0 +1,403 @@
+/* ===========================================================================
+   WinGNRE — camada de marca sobre o Bootstrap 4
+   ===========================================================================
+   Ordem de carga: bootstrap → app.css → tokens.css → marca.css.
+
+   `app.css` é a ESTRUTURA (sidebar, topbar, cards, tabelas, filtros). Este
+   arquivo é a MARCA por cima: tipografia, cor dos componentes, o Bento dos
+   indicadores e os acentos neoconstrutivistas. Fonte da verdade:
+   `agents/context/design.md` (§2 curva/bloco/linha, §15 Bento, §16 neo, §21
+   responsivo).
+
+   O que o Bento faz AQUI: organiza informação — números e blocos. O que ele NÃO
+   faz: virar vitrine. Nada de hero, busca global ou card de produto: esta é uma
+   tela de operação fiscal, e catálogo é outra página. #}
+
+/* ------------------------------------------------------------------ base -- */
+body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    background: var(--surface-soft);
+    color: var(--ink-900);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    color: var(--brand-800);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+}
+
+a { color: var(--brand-700); }
+a:hover { color: var(--brand-800); }
+
+/* Foco sempre visível: não existe navegação por teclado sem ele. */
+:focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- shell --- */
+/* Sólido, e não gradiente: a marca é cor chapada + linha fina (§2). */
+.app-sidebar {
+    background: var(--brand-900);
+    border-right: 1px solid var(--brand-800);
+}
+
+.sidebar-brand .brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background: var(--brand-500);
+    /* Glifo branco: #003B55 sobre #2789AA mede 2,99:1 e reprova no mínimo
+       gráfico. Branco sobre o mesmo acento mede 4,00:1. */
+    color: #fff;
+}
+
+.sidebar-brand .brand-name {
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.01em;
+}
+
+.sidebar-brand .brand-subtitle,
+.sidebar-nav .nav-section {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: var(--text-label);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+/* Item ativo: linha (o "LINE" do §2) + fundo discreto. A linha é o indicador;
+   a cor é reforço, não a única pista. */
+.sidebar-nav .nav-link {
+    border-radius: var(--radius-sm);
+    border-left: 3px solid transparent;
+    color: rgba(255, 255, 255, 0.82);
+    min-height: var(--alvo-minimo);
+}
+
+.sidebar-nav .nav-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.sidebar-nav .nav-link.active {
+    background: rgba(39, 137, 170, 0.22);
+    border-left-color: var(--brand-500);
+    color: #fff;
+    font-weight: var(--weight-semibold);
+}
+
+.sidebar-user {
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sidebar-user .user-meta { color: rgba(255, 255, 255, 0.62); }
+
+/* Topbar: clara, com a linha separando do conteúdo. */
+.app-topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.app-topbar .topbar-title {
+    color: var(--brand-800);
+    font-size: var(--text-h3);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+}
+
+.topbar-toggle {
+    min-width: var(--alvo-minimo);
+    min-height: var(--alvo-minimo);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--brand-800);
+}
+
+.topbar-user .avatar {
+    background: var(--brand-800);
+    color: #fff;
+    border-radius: var(--radius-sm);
+}
+
+.app-content {
+    padding: var(--space-8) var(--space-6);
+    max-width: var(--max-width);
+    width: 100%;
+}
+
+/* ------------------------------------------------ cards e tabelas -------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.card-header {
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border);
+    font-weight: var(--weight-semibold);
+    color: var(--brand-800);
+}
+
+.card-footer { background: var(--surface-soft); border-top: 1px solid var(--border); }
+
+.card-hover:hover {
+    border-color: var(--brand-500);
+    box-shadow: 0 10px 32px rgba(0, 48, 70, 0.07);
+}
+
+.page-header h4 { font-size: var(--text-h2); letter-spacing: -0.02em; }
+.page-header .page-subtitle { color: var(--ink-700); }
+
+.table thead th {
+    background: var(--surface-soft);
+    color: var(--ink-700);
+    font-size: var(--text-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+}
+
+.table tbody td { border-top: 1px solid var(--border); color: var(--ink-900); }
+.table tbody tr:hover { background: var(--brand-tint); }
+
+.badge {
+    border-radius: var(--radius-sm);
+    font-weight: var(--weight-semibold);
+    letter-spacing: 0.04em;
+}
+
+.btn { border-radius: var(--radius-md); font-weight: var(--weight-semibold); }
+.btn-primary { background: var(--brand-800); border-color: var(--brand-800); }
+.btn-primary:hover, .btn-primary:focus { background: var(--brand-900); border-color: var(--brand-900); }
+
+/* Botões contextuais: o Bootstrap traz #28a745 / #ffc107 / #007bff / #17a2b8 —
+   cores que NÃO são as do sistema, então `btn-success` e `bg-success` mostravam
+   verdes diferentes para o mesmo padrão. Agora botão e faixa falam a mesma
+   língua (e o texto de cada um passa no contraste).
+   Exceção: escurecer o âmbar do warning derruba o texto escuro a 3,96:1 — o
+   retorno do hover ali é borda + anel interno, não tom. */
+.btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+.btn-success:hover, .btn-success:focus { background: var(--success-forte); border-color: var(--success-forte); color: #fff; }
+.btn-info    { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
+.btn-info:hover, .btn-info:focus { background: var(--brand-800); border-color: var(--brand-800); color: #fff; }
+.btn-warning { background: var(--warning); border-color: var(--warning); color: var(--ink-900); }
+.btn-warning:hover, .btn-warning:focus { background: var(--warning); border-color: var(--warning-forte); color: var(--ink-900); box-shadow: inset 0 0 0 2px rgba(16, 42, 56, 0.20); }
+.btn-danger  { background: var(--error); border-color: var(--error); color: #fff; }
+.btn-danger:hover, .btn-danger:focus { background: var(--error-forte); border-color: var(--error-forte); color: #fff; }
+.btn-outline-primary { color: var(--brand-800); border-color: var(--brand-700); }
+.btn-outline-primary:hover { background: var(--brand-800); border-color: var(--brand-800); color: #fff; }
+
+/* Cabeçalho de modal com fundo sólido (`bg-info`, `bg-danger` + `text-white`).
+   A regra global de `h1..h6` desta camada fixa o título em --brand-800, que é
+   ESCURO: sobre o petróleo do `bg-info` mede 1,4:1 e sobre o vermelho do
+   `bg-danger`, 1,6:1 — o título "Recibo / Protocolo GNRE" saía praticamente
+   ilegível (reportado em 24/10/2026). Quem manda na cor é o cabeçalho: o título
+   herda a dele. Fica aqui, e não no template, porque o defeito vale para
+   qualquer modal colorido do sistema. */
+.modal-header.text-white,
+.modal-header.text-white .modal-title { color: #fff; }
+
+/* Bootstrap pinta <code> de rosa (#e83e8c) — uma cor que não existe na marca e
+   que caía justamente sobre os NÚMEROS DE PROTOCOLO da GNRE no modal de recibo,
+   parecendo texto de alerta. Protocolo é dado, não destaque: fala a cor do
+   texto normal. */
+code { color: var(--brand-800); }
+
+.form-control, .custom-select {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    min-height: 40px;
+}
+.form-control:focus, .custom-select:focus {
+    border-color: var(--brand-500);
+    box-shadow: var(--shadow-foco);
+}
+
+/* ------------------------------------------------- indicadores (Bento) --- */
+/* Grade assimétrica de propósito (§15): o primeiro indicador ocupa dois
+   quarteirões e carrega o número grande. O resto entra em blocos menores. A
+   malha é CSS Grid — o markup continua Bootstrap, então nada muda de fluxo. */
+.dg-bento {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Preenche buraco com o próximo bloco: com número ímpar de indicadores,
+       sem isto sobra célula vazia no fim da malha. */
+    grid-auto-flow: dense;
+}
+
+.dg-bento > [class*="col-"] {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+    padding: 0;
+}
+
+.dg-bento > *:first-child { grid-column: span 2; }
+
+.stat-card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    height: 100%;
+    padding: var(--space-6);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    /* Bloco + linha: a barra de marca à esquerda é o acento; a sombra é curta,
+       chapada — neoconstrutivismo é bloco, não vidro flutuante (§16). */
+    border-left: 4px solid var(--brand-500);
+    box-shadow: 4px 4px 0 var(--brand-tint-forte);
+    transition: transform var(--motion-hover) var(--ease),
+                box-shadow var(--motion-hover) var(--ease);
+}
+
+.stat-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--brand-tint-forte);
+}
+
+.stat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--brand-soft);
+    color: var(--brand-800);
+    font-size: 1.1rem;
+}
+
+/* Cor do ícone vem do SIGNIFICADO, não do gosto: era `style="background: #f59e0b"`
+   no HTML, ou seja, cor fixa que não seguia a marca nem o tema. */
+.stat-icon--marca  { background: var(--brand-soft);   color: var(--brand-800); }
+/* Ícone de atenção em tom mais escuro: o --warning puro mede 2,68:1 sobre o
+   próprio tint e reprova até no mínimo gráfico (3:1). */
+.stat-icon--atencao { background: var(--warning-soft); color: var(--warning-forte); }
+.stat-icon--ok      { background: var(--success-soft); color: var(--success-forte); }
+.stat-icon--info    { background: var(--brand-soft);   color: var(--brand-800); }
+.stat-icon--neutro  { background: var(--surface-soft);    color: var(--ink-700); }
+.stat-icon--erro    { background: var(--error-soft);   color: var(--error-forte); }
+
+/* Número grande: o "oversized number" do §16, com o rótulo em versalete
+   embaixo. É o que dá leitura de painel sem enfeite. */
+.stat-value {
+    font-size: var(--text-h2);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-tight);
+    letter-spacing: -0.02em;
+    color: var(--brand-900);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+}
+
+/* O indicador em destaque (primeiro do Bento) inverte: bloco sólido da marca.
+   Um só, de propósito — dois viram disputa. */
+.dg-bento > *:first-child .stat-card {
+    background: var(--brand-900);
+    border-left-color: var(--brand-500);
+    box-shadow: 4px 4px 0 var(--brand-tint-forte);
+}
+
+.dg-bento > *:first-child .stat-value { color: #fff; font-size: var(--text-h1); }
+.dg-bento > *:first-child .stat-label { color: rgba(255, 255, 255, 0.82); }
+.dg-bento > *:first-child .stat-icon {
+    /* Sólido: sobre o bloco escuro, a placa translúcida deixava o glifo com
+       2,54:1. `--brand-300` sobre `--brand-800` mede 4,89:1. */
+    background: var(--brand-800);
+    color: var(--brand-300);
+}
+
+
+/* --------------------------------------------------- utilitários do Bootstrap
+   As cores utilitárias do Bootstrap nunca passaram pelo token e REPROVAM:
+   `bg-info` com texto branco mede 3,04:1 e `bg-success`, 3,13:1. A tela de
+   Integração usa exatamente essas duas nos cabeçalhos.
+   `.bg-*` e `.text-*` do Bootstrap carregam `!important` — para vencê-los sem
+   editar template, a camada precisa do mesmo. É a única exceção justificada
+   aqui, e o verificador cobra o teto. */
+.bg-primary { background-color: var(--brand-800) !important; }
+.bg-info    { background-color: var(--brand-700) !important; }
+.bg-success { background-color: var(--success) !important; }
+.bg-warning { background-color: var(--warning) !important; color: var(--ink-900) !important; }
+.bg-danger  { background-color: var(--error) !important; }
+.text-muted { color: var(--ink-700) !important; }
+
+/* Etiquetas: mesma correção, sem !important (o Bootstrap não usa aqui). */
+.badge-primary { background-color: var(--brand-800); }
+.badge-info    { background-color: var(--brand-700); }
+.badge-success { background-color: var(--success); }
+.badge-warning { background-color: var(--warning); color: var(--ink-900); }
+.badge-danger  { background-color: var(--error); }
+
+/* Avisos: fundo em tint e texto na variante FORTE — o `alert-warning` do
+   Bootstrap usa #856404 sobre #fff3cd, que passa, mas o `alert-success`
+   (#155724 sobre #d4edda) fica no limite. Aqui os três ficam folgados. */
+.alert-info    { background: var(--brand-tint);   border-color: var(--brand-500); color: var(--ink-900); }
+.alert-success { background: var(--success-tint); border-color: var(--success);   color: var(--success-forte); }
+.alert-warning { background: var(--warning-tint); border-color: var(--warning);   color: var(--warning-forte); }
+.alert-danger  { background: var(--error-tint);   border-color: var(--error);     color: var(--error-forte); }
+
+/* ------------------------------------------------------------------ avisos */
+.alert { border-radius: var(--radius-md); border-width: 1px; }
+
+/* Paginação: o cinza padrão do Bootstrap (#adb5bd) mede 2,01:1 sobre a
+   superfície clara — ilegível justamente onde o usuário precisa saber
+   que 'não há próxima página'. */
+.page-link { color: var(--brand-700); border-color: var(--border); }
+.page-item.active .page-link { background: var(--brand-800); border-color: var(--brand-800); color: #fff; }
+.page-item.disabled .page-link { color: var(--ink-700); background: var(--surface); }
+
+/* -------------------------------------------------------------- responsivo */
+/* Tablet: duas colunas; o destaque continua ocupando a linha inteira. */
+@media (max-width: 1199.98px) {
+    .dg-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dg-bento > *:first-child { grid-column: span 2; }
+}
+
+/* Até 991px a sidebar vira gaveta (o app.css já a posiciona; aqui só a sombra
+   e o fundo do véu). O véu nasce escondido pelo CSS, e não por `style="..."` no
+   template — estilo inline é o que a CSP do kernel bloqueia e o que a marca não
+   consegue sobrescrever. */
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 991.98px) {
+    .app-sidebar { box-shadow: 0 0 40px rgba(0, 48, 70, 0.28); }
+    .sidebar-backdrop { background: rgba(3, 25, 36, 0.55); }
+    .app-content { padding: var(--space-6) var(--space-4); }
+}
+
+/* Celular: uma coluna, números menores, nada de rolagem horizontal na tabela
+   sem aviso. */
+@media (max-width: 640px) {
+    .dg-bento { grid-template-columns: minmax(0, 1fr); }
+    .dg-bento > *:first-child { grid-column: span 1; }
+    .stat-card { padding: var(--space-4); }
+    .stat-value { font-size: var(--text-h3); }
+    .dg-bento > *:first-child .stat-value { font-size: var(--text-h2); }
+    .app-content { padding: var(--space-4) var(--space-3); }
+    .app-topbar .topbar-title { font-size: var(--text-body-l); }
+    .page-header h4 { font-size: var(--text-h3); }
+}
+
+/* Movimento reduzido vale para as transições desta camada também. */
+@media (prefers-reduced-motion: reduce) {
+    .stat-card, .card-hover { transition: none; }
+    .stat-card:hover { transform: none; }
+}

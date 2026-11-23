@@ -1,0 +1,748 @@
+/* ===========================================================================
+   WinGNRE — lista de notas (/notas)
+   ===========================================================================
+   Uma tabela de operação, não um catálogo (§0 do design.md). A linha é
+   organizada em três camadas, cada uma com um dado principal e um secundário:
+
+     1. IDENTIFICAÇÃO — nº da nota (grande) + filial/data (versalete);
+     2. VALOR         — DIFAL (principal) e total/FCP (secundários);
+     3. SITUAÇÃO      — badge da GNRE + protocolo, e o que destoa (nota
+                        cancelada, guia consolidada, PCLANC já lançado).
+
+   Objetivo da compactação: caber mais nota por tela sem perder rótulo. Nada de
+   número sem rótulo, nada de valor em duas linhas (era o que fazia a linha ter
+   64px). A versalete e os algarismos tabulares vêm dos tokens (§4) — é o que
+   mantém a coluna de valor parada enquanto os números mudam.
+
+   Aqui, e só aqui, existe CSS específico desta tela. Estilo inline no template
+   é o que a marca não consegue sobrescrever (§0.4, item 8).
+   =========================================================================== */
+
+/* -------------------------------------------------------------- barra de ações */
+.notas-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+}
+
+.notas-toolbar__titulo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    font-weight: var(--weight-semibold);
+    color: var(--brand-800);
+    white-space: nowrap;
+}
+
+.notas-toolbar__contagem {
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+    color: var(--ink-700);
+    font-variant-numeric: tabular-nums;
+}
+
+.notas-toolbar__acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+/* Separador entre "selecionar" (atalho) e as ações (execução). */
+.notas-toolbar__divisor {
+    width: 1px;
+    align-self: stretch;
+    min-height: 20px;
+    background: var(--border);
+    margin: 0 var(--space-1);
+}
+
+/* ------------------------------------------------------------------ a tabela */
+#tabela-notas {
+    margin-bottom: 0;
+    /* Largura de coluna fixa: uma linha é uma nota (número, data, dinheiro) e
+       o nome do cliente é o único campo elástico. Com layout automático, um
+       cliente de 70 caracteres empurrava as colunas de valor e situação para
+       fora da tela — o texto agora trunca com reticências e o `title` mostra o
+       nome inteiro. */
+    table-layout: fixed;
+    width: 100%;
+    /* Cabeçalho fixo: com 50 notas na página, o rótulo da coluna precisa
+       continuar visível (§4 — rótulo sempre junto do dado). */
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+#tabela-notas thead th {
+    background: var(--surface-soft);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-label);
+    font-weight: var(--weight-semibold);
+    color: var(--ink-700);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+}
+
+/* Cabeçalho fixo só quando NÃO existe container de rolagem: dentro de um
+   `overflow-x: auto` o `top` passa a valer da borda do container e o cabeçalho
+   desce por cima da primeira linha (visto em 1024px). */
+@media (min-width: 1200px) {
+    #tabela-notas thead th {
+        position: sticky;
+        top: var(--gnre-topbar-height);
+        z-index: 2;
+    }
+}
+
+#tabela-notas thead th a {
+    color: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+#tabela-notas thead th a:hover { color: var(--brand-700); }
+
+#tabela-notas thead th .sort-indicator {
+    font-size: 0.62rem;
+    color: var(--brand-700);
+}
+
+#tabela-notas tbody td {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-body-s);
+    vertical-align: middle;
+    border-top: 1px solid var(--border);
+    color: var(--ink-900);
+}
+
+#tabela-notas tbody tr:first-child td { border-top: none; }
+
+/* Linha com pendência de ação (imprimir / lançar no PCLANC): só o acento curto
+   à esquerda. O verde chapado na linha inteira deixava de significar qualquer
+   coisa quando metade da lista era "verde" — e roubava o contraste dos badges. */
+#tabela-notas tbody tr.linha-pendente td:first-child {
+    box-shadow: inset 3px 0 0 var(--success);
+}
+
+#tabela-notas tbody tr.linha-selecionada td {
+    background: var(--brand-tint-forte);
+}
+
+/* Feedback de integração em andamento (o JS aplica `table-info`). */
+#tabela-notas tbody tr.table-info td {
+    background: var(--brand-tint-forte);
+}
+
+#tabela-notas tbody tr:hover td {
+    background: var(--brand-tint);
+}
+
+/* ------------------------------------------------------------------ colunas
+   Larguras explícitas (o layout é fixo). A soma das colunas rígidas deixa o
+   resto para o cliente — é o único campo que pode truncar sem perder sentido. */
+#tabela-notas .cel-check {
+    width: 38px;
+    text-align: center;
+}
+
+#tabela-notas .cel-nota { width: 96px; white-space: nowrap; }
+
+#tabela-notas .cel-emissao { width: 84px; }
+
+#tabela-notas .cel-cliente { width: auto; overflow: hidden; }
+
+#tabela-notas .cel-situacao { width: 184px; }
+
+/* Cabe "VALOR DA NOTA" + o número na mesma linha (é o rótulo mais longo da
+   coluna que define a largura; se apertar, o rótulo sai cortado à esquerda). */
+#tabela-notas .cel-valores { width: 184px; }
+
+#tabela-notas .cel-acoes { width: 168px; }
+
+#tabela-notas .form-check-input {
+    /* O checkbox do Bootstrap 4 usa position:absolute + margin negativa e
+       escapa da célula. */
+    position: static !important;
+    margin: 0 !important;
+    display: inline-block;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.nota-num {
+    display: block;
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-900);
+    line-height: 1.2;
+}
+
+.nota-meta {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--ink-500);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A data salta da coluna própria para a linha de metadados quando a coluna é
+   escondida (ver responsivo). O separador "·" é do CSS: os dois spans ficam
+   colados no HTML para não deixar espaço fantasma no modo desktop. */
+.nota-meta__data { display: none; }
+
+.nota-meta__data::before { content: " · "; }
+
+#tabela-notas .cel-emissao {
+    white-space: nowrap;
+    color: var(--ink-700);
+    font-variant-numeric: tabular-nums;
+}
+
+.cliente-linha {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.uf-chip {
+    flex: none;
+    display: inline-block;
+    min-width: 26px;
+    padding: var(--space-1);
+    border-radius: 4px;
+    background: var(--brand-soft);
+    color: var(--brand-800);
+    font-size: 0.68rem;
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.04em;
+    text-align: center;
+}
+
+.cliente-nome {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Valores, nesta ordem: DIFAL (principal) · FCP · Valor da Nota. Rótulo em
+   versalete à esquerda do número e coluna alinhada à direita — algarismos
+   tabulares para os números não dançarem entre linhas. */
+#tabela-notas .cel-valores {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+}
+
+.valor-linha { display: block; }
+
+.valor-rotulo {
+    font-size: 0.62rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    margin-right: var(--space-1);
+}
+
+/* Os números secundários (FCP e valor da nota) são menores que o DIFAL: é o que
+   mantém a hierarquia dentro da coluna e o rótulo longo cabendo na linha. */
+.valor-num {
+    color: var(--ink-700);
+    font-size: 0.75rem;
+}
+
+.valor-num--principal {
+    font-size: var(--text-body-s);
+    font-weight: var(--weight-bold);
+    color: var(--ink-900);
+}
+
+/* Ícone (i) do FCP — UFs que emitem o FCP fora da GNRE nacional (ex.: AL). */
+.fcp-info-btn {
+    color: var(--brand-700);
+    margin-left: 2px;
+    text-decoration: none;
+}
+
+.fcp-info-btn:hover { color: var(--brand-900); }
+
+/* Situação: badges na primeira linha, protocolo na segunda. */
+#tabela-notas .cel-situacao { white-space: nowrap; }
+
+.situacao-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.situacao-badges .badge {
+    font-size: 0.68rem;
+    padding: 0.3em 0.55em;
+}
+
+/* Ambiente da emissão: "P" verde (produção) / "H" âmbar (homologação). A letra
+   sozinha não informa — o `title` e o `aria-label` fazem o resto. */
+.badge-ambiente {
+    font-size: 0.6rem !important;
+    padding: 0.28em 0.4em;
+    letter-spacing: 0.04em;
+}
+
+.protocolo-linha {
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+}
+
+.protocolo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-700);
+    font-size: 0.7rem;
+    line-height: 1.3;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.protocolo-btn:hover { color: var(--brand-900); text-decoration: underline; }
+
+.protocolo-btn code {
+    font-size: 0.7rem;
+    color: inherit;
+    background: none;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Seta do histórico de protocolos (só existe quando há mais de um recibo). */
+.protocolo-toggle {
+    border: 0;
+    background: none;
+    padding: 0 2px;
+    color: var(--brand-700);
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.protocolo-toggle:hover { color: var(--brand-900); }
+
+.protocolo-toggle::after { display: none; } /* o caret é o do Bootstrap */
+
+.protocolo-dropdown {
+    min-width: 280px;
+    max-width: calc(100vw - 32px);
+    font-size: 0.8rem;
+}
+
+.protocolo-dropdown .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------- ações */
+#tabela-notas .cel-acoes { text-align: right; white-space: nowrap; }
+
+/* Rótulo da coluna alinhado com o dado (número à direita, botões à direita). */
+#tabela-notas thead th.cel-valores,
+#tabela-notas thead th.cel-acoes { text-align: right; }
+
+.acoes-grupo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    /* Sem quebra no desktop: uma linha que tem 4 ações (guia em erro) não pode
+       ficar mais alta que as vizinhas — é o que estraga o ritmo da tabela. */
+    flex-wrap: nowrap;
+    gap: 2px;
+}
+
+/* Botão de ação por linha: ícone no desktop, ícone + texto no card mobile.
+   O texto continua no DOM (a11y) — escondido à vista, mas presente. */
+.btn-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: 0.18rem 0.3rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    border-radius: var(--radius-sm);
+    min-width: 25px;
+}
+
+/* Selo de estado dentro da coluna de ações: ocupa o lugar do botão "Lançar"
+   quando o PCLANC já foi lançado (as duas coisas são mutuamente exclusivas). */
+.pclanc-feito {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    min-height: 24px;
+    font-size: 0.68rem;
+    padding: 0.16em 0.4em;
+}
+
+/* Aviso de integração em andamento: SUBSTITUI as ações na célula (a coluna é
+   fixa — ao lado dos botões, ele estourava a célula e abria rolagem horizontal
+   na página inteira). */
+.aviso-integrando {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    padding: 0.32em 0.6em;
+}
+
+.acao-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Texto informativo no lugar de ação (nota não-âncora de guia consolidada). */
+.texto-terciario {
+    font-size: 0.72rem;
+    color: var(--ink-500);
+    white-space: normal;
+}
+
+/* ------------------------------------------------------- filtros e chips */
+.filtros-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.filtros-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-800);
+    font-size: var(--text-body-s);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+}
+
+.filtros-toggle__seta { transition: transform var(--motion-micro) var(--ease); }
+
+.filtros-toggle[aria-expanded="true"] .filtros-toggle__seta { transform: rotate(180deg); }
+
+/* Status da nota: um grupo de botões (segmentado), sempre visível. Antes era
+   uma linha inteira de 4 botões soltos, acima da tabela. */
+.chips-status .btn {
+    font-size: 0.78rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: var(--radius-sm) !important;
+}
+
+.filtros-card .card-body { padding: var(--space-3) var(--space-3) var(--space-2); }
+
+.filtros-card .form-row > [class*="col-"] { margin-bottom: var(--space-2); }
+
+.filtros-atalhos {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.filtros-atalhos__rotulo {
+    font-size: var(--text-label);
+    color: var(--ink-500);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* -------------------------------------------------------------- paginação */
+.lista-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.lista-rodape__info {
+    font-size: var(--text-label);
+    color: var(--ink-700);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Table wrapper só existe para rolagem horizontal em telas médias; nas demais
+   larguras a tabela cabe — e sem container de rolagem o cabeçalho consegue
+   grudar no topo (§4: rótulo junto do dado). */
+@media (max-width: 1199.98px) {
+    .lista-scroll { overflow-x: auto; }
+}
+
+/* ===========================================================================
+   Responsivo
+   =========================================================================== */
+
+/* 1200–: a data tem coluna própria. Abaixo disso, ela desce para a linha de
+   metadados da nota — e a coluna some, porque o espaço é do cliente. */
+@media (min-width: 1200px) {
+    .nota-meta__data { display: none; }
+}
+
+@media (max-width: 1199.98px) {
+    #tabela-notas .cel-emissao { display: none; }
+    .nota-meta__data { display: inline; }
+
+    /* Colunas rígidas encolhem para o cliente continuar legível. */
+    #tabela-notas .cel-check { width: 34px; }
+    #tabela-notas .cel-nota { width: 96px; }
+    #tabela-notas .cel-situacao { width: 164px; }
+    #tabela-notas .cel-valores { width: 168px; }
+    #tabela-notas .cel-acoes { width: 136px; }
+
+    /* Rótulo um pouco menor para o valor da nota caber na coluna estreita. */
+    .valor-rotulo { font-size: 0.58rem; }
+
+    /* Guia em erro tem 5 ações (ver erro, reconsultar, reenviar, cancelar, XML):
+       sem largura para todas numa linha, elas quebram em duas em vez de
+       transbordar a célula. */
+    #tabela-notas .acoes-grupo { flex-wrap: wrap; }
+
+    #tabela-notas thead th,
+    #tabela-notas tbody td { padding-left: var(--space-2); padding-right: var(--space-2); }
+}
+
+/* Até 991px a barra lateral vira gaveta: sobra largura, mas o dedo manda.
+   Alvos de toque de 44px nos controles que se repetem (§21). */
+@media (max-width: 991.98px) {
+    .btn-icone { min-height: 34px; }
+    .notas-toolbar { padding: var(--space-2); }
+}
+
+/* Card por nota (§21: no celular não se encolhe a tabela — recompõe-se).
+   A grade posiciona cada célula por área, então a ordem de leitura do card não
+   depende da ordem das colunas na tabela. */
+@media (max-width: 767.98px) {
+    .lista-scroll { overflow-x: visible; }
+
+    #tabela-notas thead { display: none; }
+
+    #tabela-notas,
+    #tabela-notas tbody { display: block; width: 100%; }
+
+    #tabela-notas tbody tr {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        grid-template-areas:
+            "check nota"
+            "cliente cliente"
+            "situacao situacao"
+            "valores valores"
+            "acoes acoes";
+        gap: var(--space-1) var(--space-2);
+        margin: 0 0 var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        box-shadow: var(--shadow-card);
+    }
+
+    #tabela-notas tbody tr:first-child { margin-top: var(--space-2); }
+
+    /* A célula com `data-label` não recebe rótulo automático aqui: o card já
+       mostra a versalete dentro de cada bloco. Larguras fixas de coluna não
+       valem no card (grudariam a largura na célula). */
+    #tabela-notas tbody td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0 !important;
+        font-size: 0.8rem;
+    }
+
+    #tabela-notas tbody td::before { content: none; }
+
+    #tabela-notas tbody tr.linha-pendente td,
+    #tabela-notas tbody tr.linha-selecionada td,
+    #tabela-notas tbody tr.table-info td,
+    #tabela-notas tbody tr:hover td { background: transparent; }
+
+    #tabela-notas tbody tr.linha-pendente {
+        border-color: var(--success);
+        box-shadow: inset 3px 0 0 var(--success), var(--shadow-card);
+    }
+
+    #tabela-notas tbody tr.linha-selecionada {
+        border-color: var(--brand-500);
+        background: var(--brand-tint);
+    }
+
+    #tabela-notas .cel-check { grid-area: check; align-self: center; }
+
+    #tabela-notas .cel-nota { grid-area: nota; }
+    .nota-num { display: inline; font-size: 0.95rem; }
+    .nota-meta { display: inline; margin-left: 5px; }
+
+    #tabela-notas .cel-cliente {
+        grid-area: cliente;
+        max-width: none;
+        padding-top: 2px;
+    }
+
+    .cliente-nome { white-space: normal; }
+
+    #tabela-notas .cel-situacao {
+        grid-area: situacao;
+        width: auto;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .situacao-badges { justify-content: flex-start; }
+    .protocolo-linha { justify-content: flex-start; flex-wrap: wrap; }
+    .protocolo-btn code { max-width: 100%; }
+
+    #tabela-notas .cel-valores {
+        grid-area: valores;
+        width: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px var(--space-3);
+        text-align: left;
+        padding: var(--space-1) 0;
+        border-top: 1px dashed var(--border) !important;
+        border-bottom: 1px dashed var(--border) !important;
+    }
+
+    /* No card os valores ficam lado a lado (não empilhados): a linha já é
+       estreita e o rodapé do card precisa sobrar para as ações. */
+    #tabela-notas .cel-valores .valor-linha {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    .valor-rotulo { font-size: 0.66rem; }
+
+    #tabela-notas .cel-acoes {
+        grid-area: acoes;
+        width: auto;
+        text-align: left;
+        padding-top: var(--space-1);
+        white-space: normal;
+    }
+
+    /* No card o aviso de integração ocupa a linha de ações inteira. */
+    .aviso-integrando {
+        width: 100%;
+        min-height: var(--alvo-minimo);
+        justify-content: center;
+        font-size: 0.8rem;
+    }
+
+    .acoes-grupo {
+        display: grid;
+        /* `auto-fit` deixa 1 ação ocupar a largura toda e 2 ações dividirem a
+           linha — antes um botão sozinho (ex.: "Cancelar reserva") ficava com
+           metade do card vazia ao lado. */
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: var(--space-1);
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    /* Os formulários (Integrar / Reenviar) são itens da grade: o botão dentro
+       deles precisa ocupar a célula inteira. */
+    .acoes-grupo form { width: 100%; }
+
+    .btn-icone {
+        width: 100%;
+        min-height: var(--alvo-minimo);
+        font-size: 0.8rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .pclanc-feito {
+        width: 100%;
+        min-height: var(--alvo-minimo);
+    }
+
+    .acao-texto {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+    }
+
+    /* A linha de ações em grade de 2 colunas não combina com texto corrido:
+       o aviso de nota não-âncora ocupa a largura toda. */
+    .acoes-grupo > .texto-terciario { grid-column: 1 / -1; }
+
+    /* Barra de ações do cabeçalho: os botões viram uma grade de 2 colunas. */
+    .notas-toolbar__acoes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .notas-toolbar__acoes .dropdown,
+    .notas-toolbar__acoes .btn { width: 100%; }
+
+    .notas-toolbar__acoes .dropdown-toggle { width: 100%; }
+
+    .notas-toolbar__divisor { display: none; }
+
+    .notas-toolbar__titulo { width: 100%; }
+
+    .lista-rodape {
+        justify-content: center;
+        flex-direction: column;
+    }
+}
+
+/* Movimento reduzido vale aqui também (§20). */
+@media (prefers-reduced-motion: reduce) {
+    .filtros-toggle__seta { transition: none; }
+}

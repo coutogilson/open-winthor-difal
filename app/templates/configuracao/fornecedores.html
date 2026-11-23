@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Fornecedores por UF{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3">
+        <div class="mr-3">
+            <h4 class="mb-1"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-empresas"></use></svg> Fornecedores por UF</h4>
+            <p class="text-muted mb-0 small">
+                Fornecedor da SEFAZ de cada UF, conferido pelo CNPJ no Winthor (PCFORNEC).
+                {% if ultima_conferencia %}
+                <br>Última conferência: <strong>{{ ultima_conferencia.strftime('%d/%m/%Y %H:%M') }}</strong>
+                {% if total_divergentes %}· <span class="text-warning">{{ total_divergentes }} vínculo(s) divergente(s)</span>{% endif %}
+                {% else %}
+                <br>Nenhuma conferência de CNPJ executada ainda.
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-start">
+            {# "Script executável na tela de cadastro": consulta o ERP (SOMENTE
+               LEITURA) e vincula o fornecedor da UF pelo CNPJ da SEFAZ. É POST
+               porque grava no SQLite local. #}
+            <form method="POST" action="{{ url_for('configuracao.conferir_cnpj_fornecedores') }}" class="mr-2 mb-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary" id="btn-conferir-cnpj-sefaz"
+                        title="Procura no Winthor o fornecedor com o CNPJ da SEFAZ de cada UF e vincula (não escreve no Oracle)">
+                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-abrir-externo"></use></svg> Conferir e vincular CNPJs
+                </button>
+            </form>
+            <a href="{{ url_for('configuracao.cadastrar_fornecedor') }}" class="btn btn-outline-primary mb-2">
+                <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-adicionar"></use></svg> Novo Fornecedor
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-light border small py-2">
+        <strong>Como a conferência decide:</strong>
+        o sistema procura no Winthor o fornecedor com o CNPJ da SEFAZ.
+        Se o fornecedor vinculado na tela já tem esse CNPJ, fica <span class="badge badge-success">OK</span>.
+        Se o vínculo aponta para outro fornecedor, aparece o badge
+        <span class="badge badge-warning">Divergente</span> com o CNPJ correto —
+        <strong>o cadastro da tela é mantido</strong> (nada é sobrescrito).
+        Se o CNPJ da SEFAZ não existe no Winthor, aparece
+        <span class="badge badge-danger">CNPJ não cadastrado</span> e o CNPJ que falta cadastrar.
+        O sistema <strong>nunca escreve no Oracle</strong>: fornecedor novo continua sendo cadastrado no Winthor.
+    </div>
+
+    {% if ufs_sem_cnpj %}
+    <div class="alert alert-info py-2 small">
+        <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-info"></use></svg>
+        <strong>{{ ufs_sem_cnpj|length }} UF(s) sem o CNPJ da SEFAZ cadastrado:</strong>
+        {{ ufs_sem_cnpj|join(', ') }}.
+        O CNPJ oficial de cada UF pode ser informado em <em>Editar</em> — é ele que permite vincular/conferir o fornecedor.
+    </div>
+    {% endif %}
+
+    {% if total_ausentes %}
+    <div class="card border-danger mb-3" id="card-cnpjs-faltantes">
+        <div class="card-header bg-danger text-white">
+            <h6 class="mb-0"><svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-alerta"></use></svg>
+                CNPJ da SEFAZ para cadastrar no Winthor ({{ total_ausentes }})
+            </h6>
+        </div>
+        <div class="card-body py-2">
+            <p class="small text-muted mb-2">
+                Estes CNPJs não foram encontrados no PCFORNEC. Cadastre o fornecedor no Winthor
+                com o CNPJ abaixo (ou confira se o CNPJ da SEFAZ desta UF está certo, no cadastro da UF).
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">UF</th>
+                            <th scope="col">CNPJ a cadastrar</th>
+                            <th scope="col">Vínculo atual na tela</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in faltantes %}
+                        <tr>
+                            <td><span class="badge badge-secondary">{{ f.uf }}</span></td>
+                            <td><code class="cnpj-faltante" data-uf="{{ f.uf }}">{{ formatar_cnpj(f.cnpj_sefaz) }}</code></td>
+                            <td class="small text-muted">
+                                {{ f.codfornec }} — {{ f.fornecedor }}
+                                {% if f.cnpj_vinculado %}
+                                <span class="text-danger">(CNPJ {{ formatar_cnpj(f.cnpj_vinculado) }})</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            {% if fornecedores %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="tabela-fornecedores-uf">
+                    <thead>
+                        <tr>
+                            <th scope="col">UF</th>
+                            <th scope="col">Fornecedor vinculado</th>
+                            <th scope="col">CNPJ da SEFAZ</th>
+                            <th scope="col">CNPJ no Winthor</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in fornecedores %}
+                        <tr data-uf="{{ f.uf }}" data-situacao="{{ f.cnpj_situacao or '' }}">
+                            <td><span class="badge badge-secondary">{{ f.uf }}</span></td>
+                            <td>
+                                <strong>{{ f.codfornec }}</strong> — {{ f.fornecedor }}
+                                {% if not f.ativo %}<span class="badge badge-danger">Inativo</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if f.cnpj_sefaz %}
+                                <code>{{ formatar_cnpj(f.cnpj_sefaz) }}</code>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.cnpj_vinculado %}
+                                <code>{{ formatar_cnpj(f.cnpj_vinculado) }}</code>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.cnpj_situacao == 'OK' %}
+                                <span class="badge badge-success badge-situacao" title="O fornecedor vinculado tem o CNPJ da SEFAZ.">OK</span>
+                                {% elif f.cnpj_situacao == 'DIVERGENTE' %}
+                                <span class="badge badge-warning badge-situacao"
+                                      title="O fornecedor {{ f.codfornec }} tem o CNPJ {{ formatar_cnpj(f.cnpj_vinculado) }}, diferente do CNPJ da SEFAZ ({{ formatar_cnpj(f.cnpj_sefaz) }}). O cadastro da tela foi mantido — use o botão para vincular ao fornecedor do Winthor se for o caso.">Divergente</span>
+                                <div class="small text-warning font-weight-bold">CNPJ correto: {{ formatar_cnpj(f.cnpj_sefaz) }}</div>
+                                {% if f.pode_usar_fornecedor_winthor() %}
+                                <div class="small mt-1">
+                                    Winthor: <code>{{ f.cnpj_codfornec_winthor }}</code> — {{ f.cnpj_fornecedor_winthor }}
+                                    <form method="POST" class="d-inline"
+                                          action="{{ url_for('configuracao.usar_fornecedor_cnpj', id=f.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-warning py-0 px-1 ml-1 btn-usar-cnpj"
+                                                title="Vincular a UF {{ f.uf }} ao fornecedor {{ f.cnpj_codfornec_winthor }} (o que tem o CNPJ da SEFAZ no Winthor)">
+                                            Usar este
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                                {% elif f.cnpj_situacao == 'VINCULADO' %}
+                                <span class="badge badge-info badge-situacao" title="Vínculo criado pelo CNPJ da SEFAZ: o código anterior não existia (ou estava excluído) no Winthor.">Vinculado</span>
+                                {% elif f.cnpj_situacao == 'AUSENTE' %}
+                                <span class="badge badge-danger badge-situacao"
+                                      title="O CNPJ da SEFAZ ({{ formatar_cnpj(f.cnpj_sefaz) }}) não está cadastrado no Winthor. O fornecedor vinculado hoje ({{ f.codfornec }}) tem o CNPJ {{ formatar_cnpj(f.cnpj_vinculado) }}.">CNPJ não cadastrado</span>
+                                <div class="small text-danger">Cadastrar no Winthor: {{ formatar_cnpj(f.cnpj_sefaz) }}</div>
+                                {% elif f.cnpj_situacao == 'AMBIGUO' %}
+                                <span class="badge badge-warning badge-situacao" title="O CNPJ da SEFAZ está em mais de um cadastro do Winthor — o vínculo não foi alterado.">Ambíguo</span>
+                                {% elif f.cnpj_situacao == 'INVALIDO' %}
+                                <span class="badge badge-warning badge-situacao" title="O CNPJ da SEFAZ não passa no dígito verificador.">CNPJ inválido</span>
+                                {% elif f.cnpj_situacao == 'SEM_CNPJ' %}
+                                <span class="badge badge-secondary badge-situacao" title="Informe o CNPJ da SEFAZ no cadastro desta UF para conferir o vínculo.">Sem CNPJ da SEFAZ</span>
+                                {% else %}
+                                <span class="badge badge-light text-muted badge-situacao">Não conferido</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('configuracao.editar_fornecedor', id=f.id) }}"
+                                   class="btn btn-sm btn-outline-primary" title="Editar cadastro da UF {{ f.uf }}">
+                                    <svg class="dg-icone" aria-hidden="true" focusable="false"><use href="#dg-editar"></use></svg><span class="sr-only">Editar {{ f.uf }}</span>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">Nenhum fornecedor cadastrado.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

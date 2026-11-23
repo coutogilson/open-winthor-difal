@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar — WinGNRE</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="alternate icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+{# Página SEM `base.html` de propósito: o base carrega Bootstrap + Font Awesome
+   por CDN e o layout de sidebar, que não têm o que fazer numa tela de entrada.
+   Uma tela de login autossuficiente também não depende de CDN para abrir — e
+   serviço interno que fica inacessível quando a internet cai é um problema
+   que ninguém associa ao CDN.
+
+   Sem JavaScript: o formulário é HTML puro. Nada aqui precisa de script. #}
+<body>
+<a class="dg-sr-only" href="#conteudo">Pular para o conteúdo</a>
+
+{% set proximo = request.args.get('next') or '' %}
+
+<div class="entrada">
+
+  {# --- Painel de marca --------------------------------------------------- #}
+  <aside class="entrada__marca">
+    <div>
+      <p class="entrada__rotulo">WinGNRE · DIFAL e FCP</p>
+      <hr class="entrada__regua">
+      <h1>Integração ao Portal GNRE — DIFAL e FCP</h1>
+      <p class="entrada__missao">Emissão de guias e lançamento no Winthor em um lugar só.</p>
+    </div>
+  </aside>
+
+  {# --- Cartão de entrada --------------------------------------------------- #}
+  <main class="entrada__form" id="conteudo">
+    <div class="entrada__cartao">
+      <h2>Entrar</h2>
+      <p class="entrada__dica">Use o seu usuário e a sua senha do Winthor.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in messages %}
+          {% set variante = 'erro' if categoria == 'danger' else ('atencao' if categoria in ('warning', 'info') else 'sucesso') %}
+          <p class="dg-aviso dg-aviso--{{ variante }}" role="status">{{ mensagem }}</p>
+        {% endfor %}
+      {% endwith %}
+
+      {% with auto_foco = True %}
+        {% include 'auth/_form_winthor.html' %}
+      {% endwith %}
+    </div>
+
+    <footer class="entrada__pe">
+      <span>Acesso restrito a usuários autorizados.</span>
+      <span>versão {{ app_version }}</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
